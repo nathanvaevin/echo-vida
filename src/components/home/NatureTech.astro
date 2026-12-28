@@ -1,0 +1,265 @@
+---
+/**
+ * Nature's Technology. Set as a specification sheet: the playful premise is
+ * that the oldest technology needs no manual. Notes describe experiences,
+ * never outcomes — no health or scientific claims are made.
+ */
+const specs = [
+  { tech: 'A forest path', iface: 'Feet', note: 'Walk. Repeat as needed.' },
+  { tech: 'Cold mountain water', iface: 'Skin', note: 'Brief, bright, unmistakable.' },
+  { tech: 'Breath', iface: 'Lungs', note: 'Always with you.' },
+  { tech: 'Sunset', iface: 'Eyes', note: 'Daily. No two alike.' },
+  { tech: 'Birdsong, wind, rain', iface: 'Ears', note: 'Nothing to configure.' },
+  { tech: 'The rhythm of a day', iface: 'The whole body', note: 'Light, dark, rest.' },
+];
+const hours = ['Dawn', 'Morning', 'Midday', 'Afternoon', 'Dusk'];
+---
+
+<section class="section nt" data-theme="charcoal">
+  <div class="container">
+    <div class="nt__sky" data-sky aria-hidden="true">
+      <div class="nt__glow"></div>
+      <svg viewBox="0 0 1200 330" preserveAspectRatio="xMidYMax meet" fill="none">
+        <path class="nt__arc" d="M40 300 C 300 -60, 900 -60, 1160 300" stroke="currentColor" stroke-width="1" stroke-dasharray="2 9" stroke-linecap="round"></path>
+        <line x1="0" y1="300" x2="1200" y2="300" stroke="currentColor" stroke-width="1" opacity="0.35"></line>
+        <g class="nt__sun">
+          <circle r="34" fill="url(#nt-glow)"></circle>
+          <circle r="9" fill="#e9c98f"></circle>
+        </g>
+        <defs>
+          <radialGradient id="nt-glow">
+            <stop offset="0" stop-color="#e9c98f" stop-opacity="0.55"></stop>
+            <stop offset="1" stop-color="#e9c98f" stop-opacity="0"></stop>
+          </radialGradient>
+        </defs>
+      </svg>
+      <ul class="nt__hours plain-list">
+        {hours.map((h) => <li>{h}</li>)}
+      </ul>
+    </div>
+
+    <div class="grid nt__grid">
+      <div class="nt__intro">
+        <p class="label" data-reveal="fade">Nature's Technology</p>
+        <h2 class="h1 nt__title" data-split>The oldest technology <em>still works.</em></h2>
+      </div>
+      <div class="nt__text stack">
+        <p class="lede" data-reveal>
+          Nature runs on rhythms and patterns far older than we are. Walking under trees, watching
+          the sun go down, breathing deeply, stepping into cold water: simple experiences, with a
+          quiet power to change how we feel.
+        </p>
+        <p class="muted" data-reveal style="--d:120ms">
+          This is not a rejection of the modern world. Technology is part of life and can help us
+          grow. It simply works best when it serves life, rather than pulling us away from it.
+        </p>
+      </div>
+    </div>
+
+    <div class="nt__sheet">
+      <p class="nt__sheet-title">
+        <span>Specifications</span>
+        <span>No updates required</span>
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" class="nt__n">No.</th>
+            <th scope="col">Technology</th>
+            <th scope="col">Interface</th>
+            <th scope="col" class="nt__note">Notes</th>
+          </tr>
+        </thead>
+        <tbody data-stagger="fade">
+          {
+            specs.map((s, i) => (
+              <tr>
+                <td class="nt__n">{String(i + 1).padStart(2, '0')}</td>
+                <th scope="row" class="serif">{s.tech}</th>
+                <td>{s.iface}</td>
+                <td class="nt__note">{s.note}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<style>
+  .nt {
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 70% 50% at 50% 0%, rgb(185 100 60 / 0.16), transparent 70%),
+      var(--bg);
+  }
+  .nt__sky {
+    position: relative;
+    color: var(--muted);
+    margin-bottom: clamp(3rem, 7vw, 6rem);
+  }
+  /* Light that follows the sun and changes colour through the day */
+  .nt__glow {
+    display: none;
+    position: absolute;
+    width: min(64rem, 130vw);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(var(--glow, 224 114 54) / 0.26), rgb(var(--glow, 224 114 54) / 0) 100%);
+    pointer-events: none;
+  }
+  .nt__sky:global(.is-driven) .nt__glow {
+    display: block;
+  }
+  .nt__sky:global(.is-driven) .nt__sun {
+    offset-path: none;
+    animation: none;
+  }
+  .nt__hours li {
+    transition: color 0.8s var(--ease-out);
+  }
+  .nt__hours li:global(.is-now) {
+    color: var(--ivory-100);
+  }
+  .nt__sky svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  /* The sun rests at dusk; where scroll-driven animation is supported it
+     crosses the sky as the section passes through the viewport. */
+  .nt__sun {
+    offset-path: path('M40 300 C 300 -60, 900 -60, 1160 300');
+    offset-rotate: 0deg;
+    offset-distance: 80%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .nt__sun {
+        animation: nt-sun linear both;
+        animation-timeline: view();
+        animation-range: entry 30% exit 60%;
+      }
+    }
+  }
+  @keyframes nt-sun {
+    from {
+      offset-distance: 4%;
+    }
+    to {
+      offset-distance: 96%;
+    }
+  }
+  .nt__hours {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.9rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 36rem) {
+    .nt__hours li:nth-child(even) {
+      display: none;
+    }
+  }
+
+  .nt__intro,
+  .nt__text {
+    grid-column: 1 / -1;
+  }
+  .nt__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 11ch;
+  }
+  .nt__text {
+    margin-top: 2rem;
+    max-width: 34rem;
+  }
+  @media (min-width: 60rem) {
+    .nt__intro {
+      grid-column: 1 / span 7;
+    }
+    .nt__text {
+      grid-column: 8 / span 5;
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+
+  .nt__sheet {
+    margin-top: clamp(3.5rem, 8vw, 7rem);
+  }
+  .nt__sheet-title {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.9rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .nt__sheet-title span:last-child {
+    color: var(--accent);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  thead th {
+    padding: 0.8rem 1rem 0.8rem 0;
+    border-block: 1px solid var(--line);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--line);
+    transition: background-color 0.5s var(--ease-out);
+  }
+  tbody tr:hover {
+    background: rgb(245 240 230 / 0.04);
+  }
+  tbody th,
+  tbody td {
+    padding: clamp(0.9rem, 1.6vw, 1.4rem) 1rem clamp(0.9rem, 1.6vw, 1.4rem) 0;
+    vertical-align: baseline;
+  }
+  tbody th {
+    font-size: clamp(1.25rem, 1.05rem + 1vw, 2rem);
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+  }
+  tbody td {
+    color: var(--muted);
+  }
+  .nt__n {
+    width: 3.5rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+  }
+  td.nt__note {
+    font-style: italic;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+  }
+  @media (max-width: 44rem) {
+    .nt__note,
+    thead .nt__note {
+      display: none;
+    }
+    .nt__n {
+      width: 2.5rem;
+    }
+  }
+</style>

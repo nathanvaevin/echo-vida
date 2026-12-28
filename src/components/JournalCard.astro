@@ -1,0 +1,161 @@
+---
+/**
+ * One journal entry in a list. The presentation follows the entry type:
+ * stories and reflections lead with their image, videos carry a play mark,
+ * moments without an image are set as a short piece of text.
+ */
+import Media from './Media.astro';
+import { formatDate, journalTypes, type JournalEntry } from '../lib/content';
+import { site } from '../data/site';
+
+interface Props {
+  entry: JournalEntry;
+  /** Visual weight in the grid. */
+  size?: 'lg' | 'md' | 'sm';
+  ratio?: string;
+  sizes?: string;
+  delay?: number;
+}
+const { entry, size = 'md', ratio, sizes = '(min-width: 60rem) 33vw, 100vw', delay = 0 } = Astro.props;
+const { data } = entry;
+const href = `/journal/${entry.id}/`;
+const textOnly = !data.cover;
+const frame = ratio ?? (size === 'lg' ? '16 / 10' : data.type === 'moment' ? '1 / 1' : '4 / 5');
+---
+
+<article
+  class:list={['jcard', `jcard--${size}`, `jcard--${data.type}`, textOnly && 'jcard--text']}
+  data-reveal
+  style={delay ? `--d:${delay}ms` : undefined}
+>
+  <a href={href} class="jcard__link" data-cursor-label="Read">
+    {
+      data.cover ? (
+        <div class="jcard__media">
+          <Media image={data.cover} alt={data.coverAlt ?? ''} ratio={frame} sizes={sizes} />
+          {data.type === 'video' && <span class="jcard__play" aria-hidden="true" />}
+        </div>
+      ) : (
+        <div class="jcard__quote" style={`--ratio:${frame}`}>
+          <p class="serif">{data.excerpt ?? data.title}</p>
+        </div>
+      )
+    }
+    <div class="jcard__body">
+      <p class="jcard__meta">
+        <span>{journalTypes[data.type].label}</span>
+        <time datetime={data.date.toISOString()}>{formatDate(data.date, 'short')}</time>
+        {data.placeholder && site.showPlaceholders && <span class="ph-tag">Sample</span>}
+      </p>
+      <h3 class="jcard__title serif">{data.title}</h3>
+      {data.excerpt && !textOnly && size !== 'sm' && <p class="jcard__excerpt">{data.excerpt}</p>}
+    </div>
+  </a>
+</article>
+
+<style>
+  .jcard__link {
+    display: grid;
+    gap: 1.1rem;
+  }
+  .jcard__media {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+  .jcard__media :global(img) {
+    transition: transform 1.8s var(--ease-out);
+  }
+  .jcard__link:hover .jcard__media :global(img),
+  .jcard__link:focus-visible .jcard__media :global(img) {
+    transform: scale(1.04);
+  }
+  .jcard__play {
+    position: absolute;
+    left: 1.25rem;
+    bottom: 1.25rem;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 1px solid rgb(245 240 230 / 0.75);
+    border-radius: 50%;
+    color: var(--ivory-100);
+    background: rgb(12 18 14 / 0.25);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+  .jcard__play::before {
+    content: '';
+    margin-left: 0.2rem;
+    border-style: solid;
+    border-width: 0.4rem 0 0.4rem 0.65rem;
+    border-color: transparent transparent transparent currentColor;
+  }
+  .jcard__quote {
+    display: grid;
+    align-items: end;
+    aspect-ratio: var(--ratio);
+    padding: clamp(1.25rem, 2.5vw, 2rem);
+    border-radius: var(--radius);
+    background: var(--sand-200);
+    color: var(--charcoal-900);
+    transition: background-color 0.6s var(--ease-out);
+  }
+  .jcard__quote p {
+    font-size: var(--step-2);
+    font-style: italic;
+    line-height: 1.22;
+    letter-spacing: -0.01em;
+  }
+  .jcard--sm .jcard__quote {
+    aspect-ratio: auto;
+  }
+  .jcard--sm .jcard__quote p {
+    font-size: var(--step-1);
+    line-height: 1.3;
+  }
+  .jcard__link:hover .jcard__quote {
+    background: var(--sand-300);
+  }
+  .jcard__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1rem;
+    margin-bottom: 0.55rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .jcard__meta span:first-child {
+    color: var(--accent);
+  }
+  .jcard__title {
+    font-size: var(--step-1);
+    line-height: 1.22;
+    letter-spacing: -0.01em;
+    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+    display: inline;
+    transition: background-size 0.7s var(--ease-out);
+  }
+  .jcard__link:hover .jcard__title,
+  .jcard__link:focus-visible .jcard__title {
+    background-size: 100% 1px;
+  }
+  .jcard--lg .jcard__title {
+    font-size: var(--step-3);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+  .jcard--sm .jcard__title {
+    font-size: 1.125rem;
+  }
+  .jcard__excerpt {
+    margin-top: 0.7rem;
+    max-width: 36rem;
+    color: var(--muted);
+  }
+</style>

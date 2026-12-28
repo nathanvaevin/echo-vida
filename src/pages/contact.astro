@@ -1,0 +1,228 @@
+---
+/**
+ * Contact. Details shown here come from `site.contact` and `site.social`
+ * (data/site.ts). Anything not yet supplied is left out, never invented.
+ */
+import Base from '../layouts/Base.astro';
+import Media from '../components/Media.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import { site } from '../data/site';
+
+const { contact, social, sanctuary } = site;
+const details = [
+  contact.email && { label: 'Email', value: contact.email, href: `mailto:${contact.email}` },
+  contact.phone && { label: 'Telephone', value: contact.phone, href: `tel:${contact.phone.replace(/[^\d+]/g, '')}` },
+  contact.whatsapp && { label: 'WhatsApp', value: contact.whatsapp, href: `https://wa.me/${contact.whatsapp.replace(/\D/g, '')}` },
+].filter((d): d is { label: string; value: string; href: string } => Boolean(d));
+const socials = [
+  social.instagram && { label: 'Instagram', href: social.instagram },
+  social.youtube && { label: 'YouTube', href: social.youtube },
+].filter((s): s is { label: string; href: string } => Boolean(s));
+---
+
+<Base
+  title="Contact"
+  description={`Write to Echo Vida. Ask about the journeys, the therapies or visiting ${sanctuary.name} in ${sanctuary.place}, ${sanctuary.country}.`}
+  image="heroContact"
+  headerTone="dark"
+>
+  <section class="contact" data-theme="ivory">
+    <div class="container grid">
+      <div class="contact__intro">
+        <p class="label" data-reveal="fade">Contact</p>
+        <h1 class="h1 contact__title" data-split>Begin a <em>conversation.</em></h1>
+        <p class="lede contact__lede" data-reveal style="--d:300ms">
+          Ask anything: about the journeys, the place, or how to reach it. There is nothing to book
+          and no obligation. Simply write, and we will write back.
+        </p>
+
+        <dl class="contact__details" data-reveal style="--d:400ms">
+          <div>
+            <dt>The sanctuary</dt>
+            <dd>{sanctuary.name}<br />{sanctuary.place}, {sanctuary.country}</dd>
+          </div>
+          {
+            details.map((d) => (
+              <div>
+                <dt>{d.label}</dt>
+                <dd><a href={d.href}>{d.value}</a></dd>
+              </div>
+            ))
+          }
+          {
+            socials.length > 0 && (
+              <div>
+                <dt>Follow</dt>
+                <dd class="contact__social">
+                  {socials.map((s) => <a href={s.href} target="_blank" rel="noopener">{s.label}</a>)}
+                </dd>
+              </div>
+            )
+          }
+        </dl>
+        {
+          site.showPlaceholders && details.length === 0 && (
+            <p class="ph-note" data-reveal>
+              <span class="ph-tag">To be supplied</span>
+              <br />
+              Email, telephone and social links appear here once they are added to{' '}
+              <code>src/data/site.ts</code>.
+            </p>
+          )
+        }
+      </div>
+
+      <div class="contact__form" data-reveal style="--d:200ms">
+        <EnquiryForm />
+      </div>
+    </div>
+  </section>
+
+  <section class="section where" data-theme="sand">
+    <div class="container grid">
+      <div class="where__text stack">
+        <p class="label" data-reveal="fade">Where we are</p>
+        <h2 class="h2" data-split>{sanctuary.place}, <em>southern {sanctuary.country}.</em></h2>
+        <p class="muted" data-reveal>
+          {sanctuary.name} lies in {sanctuary.place}, a landscape of lake, forest and volcanoes in
+          the south of {sanctuary.country}.
+        </p>
+        {
+          site.showPlaceholders && !site.map.marker && (
+            <p class="ph-note" data-reveal>
+              <span class="ph-tag">To be supplied</span>
+              <br />
+              The map shows the lake as a whole. The exact location and directions will be added
+              once confirmed.
+            </p>
+          )
+        }
+      </div>
+      <div class="where__map" data-reveal>
+        <MapEmbed />
+      </div>
+    </div>
+  </section>
+
+  <section class="band grain" data-theme="forest">
+    <Media image="heroContact" fill parallax sizes="100vw" />
+    <div class="band__shade" aria-hidden="true"></div>
+    <p class="band__text h2 container" data-split>The door is open. <em>Take your time.</em></p>
+  </section>
+</Base>
+
+<style>
+  .contact {
+    padding-top: calc(var(--header-h) + clamp(2.5rem, 7vw, 6rem));
+    padding-bottom: var(--section);
+  }
+  .contact__intro,
+  .contact__form {
+    grid-column: 1 / -1;
+  }
+  .contact__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    font-size: clamp(2.9rem, 1.6rem + 6vw, 7rem);
+    line-height: 0.96;
+    max-width: 9ch;
+  }
+  .contact__lede {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    max-width: 30rem;
+    color: var(--muted);
+  }
+  .contact__details {
+    display: grid;
+    gap: 1.5rem;
+    margin: clamp(2rem, 4vw, 3.5rem) 0 0;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
+  }
+  .contact__details dt {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .contact__details dd {
+    margin-top: 0.3rem;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 300;
+    line-height: 1.35;
+  }
+  .contact__details a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .contact__details a:hover {
+    color: var(--accent);
+  }
+  .contact__social {
+    display: flex;
+    gap: 1.5rem;
+  }
+  .contact__intro .ph-note {
+    margin-top: 1.5rem;
+    max-width: 30rem;
+  }
+  .contact__form {
+    margin-top: 3rem;
+  }
+  code {
+    font-size: 0.85em;
+  }
+  @media (min-width: 60rem) {
+    .contact__intro {
+      grid-column: 1 / span 5;
+    }
+    .contact__form {
+      grid-column: 7 / span 6;
+      margin-top: 4.5rem;
+    }
+  }
+
+  .where__text,
+  .where__map {
+    grid-column: 1 / -1;
+  }
+  .where__map {
+    margin-top: 2.5rem;
+  }
+  .where__text {
+    max-width: 30rem;
+  }
+  @media (min-width: 60rem) {
+    .where__text {
+      grid-column: 1 / span 4;
+    }
+    .where__map {
+      grid-column: 6 / span 7;
+      margin-top: 0;
+    }
+  }
+
+  .band {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: min(70svh, 40rem);
+    overflow: hidden;
+    text-align: center;
+    --bg: var(--forest-900);
+  }
+  .band__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(12 18 14 / 0.5);
+  }
+  .band__text {
+    position: relative;
+    z-index: 4;
+    padding-block: 4rem;
+  }
+</style>

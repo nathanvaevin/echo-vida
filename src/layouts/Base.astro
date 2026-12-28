@@ -1,0 +1,149 @@
+---
+/**
+ * Base layout: document head (SEO, sharing metadata, fonts), header, footer
+ * and the one script that drives interaction.
+ */
+import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/fraunces/opsz-italic.css';
+import '@fontsource-variable/instrument-sans/wght.css';
+import 'lenis/dist/lenis.css';
+import '../styles/global.css';
+
+import { ClientRouter } from 'astro:transitions';
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Mark from '../components/Mark.astro';
+import { site } from '../data/site';
+import { images, type ImageKey } from '../data/images';
+
+interface Props {
+  /** Page title, without the site name. Omit on the homepage. */
+  title?: string;
+  description?: string;
+  /** Sharing image: a registry key or an imported image. */
+  image?: ImageKey | ImageMetadata;
+  /** Header text colour before scrolling. */
+  headerTone?: 'light' | 'dark';
+  type?: 'website' | 'article';
+  published?: Date;
+  noindex?: boolean;
+}
+
+const {
+  title,
+  description = site.description,
+  image = 'heroHome',
+  headerTone = 'light',
+  type = 'website',
+  published,
+  noindex = false,
+} = Astro.props;
+
+const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · ${site.tagline}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const shareSource = typeof image === 'string' ? images[image].src : image;
+const share = await getImage({ src: shareSource, width: 1200, height: 630, format: 'jpg', quality: 78 });
+const shareUrl = new URL(share.src, Astro.site);
+
+const sameAs = Object.values(site.social).filter(Boolean);
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: site.name,
+  url: new URL(import.meta.env.BASE_URL, Astro.site).href,
+  description: site.description,
+  founder: { '@type': 'Person', name: site.founder.name },
+  location: {
+    '@type': 'Place',
+    name: site.sanctuary.name,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: site.sanctuary.place,
+      addressCountry: 'CL',
+    },
+  },
+  ...(sameAs.length ? { sameAs } : {}),
+};
+---
+
+<!doctype html>
+<html lang={site.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {(noindex || import.meta.env.PUBLIC_NOINDEX === 'true') && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="theme-color" content="#19261d" />
+
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title ?? `${site.name} · ${site.tagline}`} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(jsonLd)} />
+
+    <!-- Marks the document as script-enabled before first paint, so reveal
+         animations never hide content when JavaScript is unavailable. -->
+    <script is:inline>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('js');
+        document.addEventListener('astro:after-swap', function () {
+          root.classList.add('js');
+        });
+        // The opening sequence plays once per visit, and never with reduced motion.
+        try {
+          if (!sessionStorage.getItem('echo-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            root.classList.add('intro-on');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <ClientRouter />
+  </head>
+  <body data-theme="ivory">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <!-- Opening sequence: the mark and its echo, then the page opens from the centre.
+         Shown only when the inline script above adds .intro-on to <html>. -->
+    <div class="intro" data-intro aria-hidden="true">
+      <span class="intro__ring"></span>
+      <span class="intro__ring"></span>
+      <span class="intro__ring"></span>
+      <div class="intro__inner">
+        <svg class="intro__mark" viewBox="0 0 24 24" fill="none">
+          <circle class="intro__dot" cx="5.5" cy="12" r="2.4" fill="currentColor"></circle>
+          <path class="intro__arc" d="M10.6 6.4a8 8 0 0 1 0 11.2" stroke="currentColor" stroke-width="1" stroke-linecap="round"></path>
+          <path class="intro__arc" d="M15.4 2.6a13.3 13.3 0 0 1 0 18.8" stroke="currentColor" stroke-width="1" stroke-linecap="round"></path>
+        </svg>
+        <p class="intro__word">{site.name.split('').map((ch) => (ch === ' ' ? <i>&nbsp;</i> : <span>{ch}</span>))}</p>
+        <p class="intro__line">{site.tagline}</p>
+      </div>
+    </div>
+    <!-- Curtain that crosses the screen between pages -->
+    <div class="curtain" data-curtain aria-hidden="true" transition:persist="curtain"><Mark size="2.25rem" /></div>
+    <!-- Ring that follows the pointer on devices with a mouse -->
+    <div class="cursor" data-cursor aria-hidden="true" transition:persist="cursor"><span data-cursor-text></span></div>
+
+    <Header tone={headerTone} />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      import '../scripts/app.ts';
+    </script>
+  </body>
+</html>

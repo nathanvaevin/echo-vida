@@ -1,0 +1,437 @@
+---
+/**
+ * The five dimensions as one continuous sequence.
+ *
+ * With motion available, the frame is held in place while the visitor scrolls
+ * through water, earth, fire, air and silence. Each arrives in its own way
+ * (earth rises, fire spreads from a point, air sweeps across, silence simply
+ * appears) and a single field of particles changes behaviour with them: rain,
+ * dust, embers, wind, then nothing at all. See scripts/experience.
+ *
+ * Without motion or JavaScript the five are plain full-width panels, one
+ * after another.
+ */
+import Media from '../Media.astro';
+import DimensionGlyph from '../DimensionGlyph.astro';
+import { dimensions } from '../../data/dimensions';
+
+const count = String(dimensions.length).padStart(2, '0');
+---
+
+<section class="dims" data-theme="forest" data-dims>
+  <div class="container">
+    <header class="dims__head grid">
+      <div class="dims__heading">
+        <p class="label" data-reveal="fade">The five dimensions</p>
+        <h2 class="h2" data-split>Five elements. <em>One experience.</em></h2>
+      </div>
+      <p class="dims__intro" data-reveal>
+        Water, earth, fire, air and silence are not separate activities. They are five ways into
+        the same thing: being fully here.
+      </p>
+    </header>
+  </div>
+
+  <div class="dims__stage" data-dims-stage data-dimension="water">
+    {
+      dimensions.map((d, i) => (
+        <article class:list={['dslide', `dslide--${d.id}`, i === 0 && 'is-active']} data-dims-slide={d.id}>
+          <div class="dslide__image">
+            <Media image={d.image} alt="" fill sizes="(orientation: portrait) 170vw, 100vw" />
+          </div>
+          <div class="dslide__shade" aria-hidden="true" />
+          <div class="dslide__content">
+            <p class="dslide__meta">
+              <span class="dslide__index">
+                {String(i + 1).padStart(2, '0')} <i>/ {count}</i>
+              </span>
+              <span class="dslide__qualities">{d.qualities.join(' · ')}</span>
+            </p>
+            <div class="dslide__foot">
+              <h3 class="dslide__name serif" aria-label={d.name}>
+                {d.name.split('').map((ch, n) => <span class="ch" style={`--i:${n}`} aria-hidden="true">{ch}</span>)}
+              </h3>
+              <div class="dslide__info">
+                <p class="dslide__text">{d.text}</p>
+                <p class="dslide__found">{d.found}</p>
+              </div>
+            </div>
+          </div>
+        </article>
+      ))
+    }
+
+    <canvas class="dims__field" data-dims-field aria-hidden="true"></canvas>
+
+    <ol class="dims__nav plain-list" aria-label="The five dimensions">
+      {
+        dimensions.map((d, i) => (
+          <li>
+            <button type="button" data-dims-go={d.id} class:list={[i === 0 && 'is-active']} aria-label={d.name}>
+              <DimensionGlyph id={d.id} size="1.35rem" />
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="dims__progress" aria-hidden="true"></div>
+  </div>
+
+  <div class="container dims__foot" data-reveal>
+    <p class="muted">Each one leads to the others.</p>
+    <a class="link" href="/spaces/">Where they are found</a>
+  </div>
+</section>
+
+<style>
+  .dims {
+    padding-block: var(--section);
+  }
+  .dims__heading,
+  .dims__intro {
+    grid-column: 1 / -1;
+  }
+  .dims__heading .h2 {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .dims__intro {
+    margin-top: 1.5rem;
+    max-width: 30rem;
+    color: var(--muted);
+    font-size: clamp(1.05rem, 1rem + 0.25vw, 1.1875rem);
+  }
+  @media (min-width: 60rem) {
+    .dims__heading {
+      grid-column: 1 / span 7;
+    }
+    .dims__intro {
+      grid-column: 9 / span 4;
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+
+  /* Stage ----------------------------------------------------------------- */
+  .dims__stage {
+    position: relative;
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+    color: var(--ivory-100);
+  }
+  .dslide {
+    position: relative;
+    display: grid;
+    min-height: min(48rem, 90svh);
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .dslide + .dslide {
+    margin-top: 3px;
+  }
+  .dslide__image {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  .dslide__image :global(.media) {
+    transform-origin: 50% 60%;
+  }
+  .dslide__shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+      linear-gradient(to top, rgb(8 12 10 / 0.88) 0%, rgb(8 12 10 / 0.3) 52%, rgb(8 12 10 / 0.08) 75%),
+      linear-gradient(to bottom, rgb(8 12 10 / 0.6) 0%, rgb(8 12 10 / 0) 26%);
+  }
+  .dslide__content {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    align-items: end;
+    padding: calc(var(--header-h) + 1.25rem) var(--gutter) clamp(1.75rem, 4vw, 3.25rem);
+  }
+  .dslide__meta {
+    display: grid;
+    gap: 0.5rem;
+    align-self: start;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .dslide__index i {
+    font-style: normal;
+    opacity: 0.55;
+  }
+  .dslide__qualities {
+    color: var(--sand-300);
+  }
+  .dslide__foot {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .dslide__name {
+    font-size: clamp(5.25rem, 23vw, 17rem);
+    font-weight: 300;
+    line-height: 0.84;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  .dslide__name .ch {
+    display: inline-block;
+  }
+  .dslide__info {
+    max-width: 25rem;
+  }
+  .dslide__text {
+    font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.1875rem);
+    line-height: 1.6;
+    color: rgb(245 240 230 / 0.94);
+  }
+  .dslide__found {
+    margin-top: 1.1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid rgb(245 240 230 / 0.25);
+    font-size: var(--step--1);
+    letter-spacing: 0.04em;
+    color: rgb(245 240 230 / 0.72);
+  }
+  @media (min-width: 60rem) {
+    .dslide__foot {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+      align-items: end;
+      gap: 3rem;
+    }
+    .dslide__name {
+      font-size: clamp(8rem, 16.5vw, 19rem);
+    }
+    .dslide__info {
+      padding-bottom: 1.5rem;
+    }
+  }
+
+  .dims__field,
+  .dims__nav,
+  .dims__progress {
+    display: none;
+  }
+
+  .dims__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  /* Held in place (set by scripts/experience when motion is available) ------ */
+  .dims.is-pinned .dims__stage {
+    height: 100svh;
+    overflow: hidden;
+    background: var(--forest-900);
+  }
+  .dims.is-pinned .dslide {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    margin: 0;
+    will-change: clip-path, opacity;
+  }
+  .dims.is-pinned .dslide__content {
+    position: absolute;
+    inset: 0;
+  }
+  .dims.is-pinned .dims__field {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .dims.is-pinned .dims__nav {
+    position: absolute;
+    top: calc(var(--header-h) + 0.5rem);
+    right: calc(var(--gutter) - 0.7rem);
+    z-index: 6;
+    display: flex;
+    gap: 0.15rem;
+  }
+  .dims__nav button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    opacity: 0.42;
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .dims__nav button::after {
+    content: '';
+    position: absolute;
+    inset: auto 0.7rem 0.3rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 0.8s var(--ease-out);
+  }
+  .dims__nav button:hover,
+  .dims__nav button:focus-visible,
+  .dims__nav button.is-active {
+    opacity: 1;
+  }
+  .dims__nav button.is-active::after {
+    transform: scaleX(1);
+  }
+  .dims.is-pinned .dims__progress {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 6;
+    display: block;
+    height: 2px;
+    background: var(--sand-300);
+    transform: scaleX(var(--p, 0));
+    transform-origin: 0 50%;
+  }
+
+  /* Words wait until their dimension is the one in view */
+  .dims.is-pinned .dslide__meta,
+  .dims.is-pinned .dslide__info {
+    opacity: 0;
+    transform: translateY(1rem);
+    transition:
+      opacity 0.4s var(--ease-out),
+      transform 0.4s var(--ease-out);
+  }
+  .dims.is-pinned .is-active .dslide__meta,
+  .dims.is-pinned .is-active .dslide__info {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 1.2s var(--ease-out) 0.45s,
+      transform 1.4s var(--ease-out) 0.45s;
+  }
+  .dims.is-pinned .dslide__name {
+    overflow: hidden;
+    padding: 0.08em 0.06em 0.12em 0;
+    margin: -0.08em -0.06em -0.12em 0;
+  }
+  .dims.is-pinned .dslide__name .ch {
+    transition:
+      transform 1.3s var(--ease-out),
+      opacity 0.9s linear,
+      filter 1.2s var(--ease-out);
+    transition-delay: calc(var(--i) * 60ms);
+  }
+  .dims.is-pinned .dslide:not(.is-active) .ch {
+    transition-duration: 0.35s;
+    transition-delay: 0ms;
+  }
+
+  /* Each name arrives the way its element moves */
+  /* Water wells up from below */
+  .dims.is-pinned .dslide--water:not(.is-active) .ch {
+    transform: translateY(112%);
+  }
+  /* Earth comes down and lands */
+  .dims.is-pinned .dslide--earth:not(.is-active) .ch {
+    transform: translateY(-118%);
+  }
+  /* Fire catches, out of a blur of heat */
+  .dims.is-pinned .dslide--fire:not(.is-active) .ch {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(14%) scale(1.06);
+  }
+  .dims.is-pinned .dslide--fire .dslide__name {
+    color: #ffe3c4;
+    overflow: visible;
+  }
+  /* Air drifts in sideways, letters wide apart */
+  .dims.is-pinned .dslide--air:not(.is-active) .ch {
+    opacity: 0;
+    transform: translateX(-0.55em);
+  }
+  .dims.is-pinned .dslide--air .dslide__name {
+    overflow: visible;
+    transition: letter-spacing 2.8s var(--ease-out) 0.3s;
+  }
+  .dims.is-pinned .dslide--air.is-active .dslide__name {
+    letter-spacing: 0.02em;
+  }
+  /* Silence does not move at all */
+  .dims.is-pinned .dslide--silence .ch {
+    transition: opacity 2.8s linear 0.5s;
+  }
+  .dims.is-pinned .dslide--silence:not(.is-active) .ch {
+    opacity: 0;
+    transition: opacity 0.4s linear;
+  }
+  .dims.is-pinned .dslide--silence .dslide__meta,
+  .dims.is-pinned .dslide--silence .dslide__info {
+    transform: none;
+  }
+  .dims.is-pinned .dslide--silence.is-active .dslide__meta,
+  .dims.is-pinned .dslide--silence.is-active .dslide__info {
+    transition: opacity 3s linear 1.4s;
+  }
+
+  /* The photographs keep a little of their element's motion ------------------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .dslide--water.is-active .dslide__image :global(img) {
+      animation: dim-water 11s ease-in-out infinite alternate;
+    }
+    .dslide--fire .dslide__shade::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 60% at 50% 105%, rgb(214 110 48 / 0.6), transparent 70%);
+      mix-blend-mode: screen;
+      opacity: 0.5;
+    }
+    .dslide--fire.is-active .dslide__shade::after {
+      animation: dim-fire 3.4s ease-in-out infinite;
+    }
+    .dslide--air.is-active .dslide__image :global(img) {
+      animation: dim-air 26s linear infinite alternate;
+    }
+  }
+  @keyframes dim-water {
+    from {
+      transform: scale(1.08) translate3d(-1.2%, 0.6%, 0) skewX(-0.6deg);
+    }
+    to {
+      transform: scale(1.08) translate3d(1.2%, -0.8%, 0) skewX(0.6deg);
+    }
+  }
+  @keyframes dim-fire {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    18% {
+      opacity: 0.85;
+    }
+    31% {
+      opacity: 0.5;
+    }
+    47% {
+      opacity: 0.95;
+    }
+    63% {
+      opacity: 0.62;
+    }
+    82% {
+      opacity: 0.8;
+    }
+  }
+  @keyframes dim-air {
+    from {
+      transform: scale(1.14) translate3d(-3%, 0, 0);
+    }
+    to {
+      transform: scale(1.14) translate3d(3%, 0, 0);
+    }
+  }
+</style>

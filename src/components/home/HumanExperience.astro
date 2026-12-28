@@ -1,0 +1,169 @@
+---
+/**
+ * The human experience: seven plain words, each with one image and one line.
+ * Hovering, focusing or tapping a word brings its image forward
+ * (scripts/app.ts → initSwitchers).
+ */
+import Media from '../Media.astro';
+import type { ImageKey } from '../../data/images';
+
+const experiences: { id: string; word: string; line: string; image: ImageKey }[] = [
+  { id: 'movement', word: 'Movement', line: 'A path through the forest, taken at walking pace.', image: 'expMovement' },
+  { id: 'stillness', word: 'Stillness', line: 'Time to sit, with nowhere else to be.', image: 'expStillness' },
+  { id: 'food', word: 'Food', line: 'A meal shared at an unhurried table.', image: 'expFood' },
+  { id: 'water', word: 'Water', line: 'Warm pools, cold mountain water, the lake.', image: 'expWater' },
+  { id: 'silence', word: 'Silence', line: 'Quiet enough to hear the place, and yourself.', image: 'expSilence' },
+  { id: 'connection', word: 'Connection', line: 'With the land, with other people, with your own body.', image: 'expConnection' },
+  { id: 'sharing', word: 'Sharing', line: 'Long evenings and stories around the fire.', image: 'expSharing' },
+];
+---
+
+<section class="section exp" data-theme="sand" data-switch data-active="movement">
+  <div class="container grid">
+    <div class="exp__media" aria-hidden="true">
+      <div class="exp__stack" data-reveal="fade">
+        {
+          experiences.map((e, i) => (
+            <div class:list={['exp__image', i === 0 && 'is-active']} data-switch-panel={e.id}>
+              <Media image={e.image} alt="" fill sizes="(min-width: 60rem) 40vw, 100vw" />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <div class="exp__content">
+      <p class="label" data-reveal="fade">The human experience</p>
+      <h2 class="h2 exp__title" data-split>Simple things, <em>fully lived.</em></h2>
+      <p class="exp__intro" data-reveal>
+        Nothing here is complicated. These are the experiences that bring people closer to
+        themselves, and to the nature they are part of.
+      </p>
+
+      <ol class="exp__list plain-list">
+        {
+          experiences.map((e, i) => (
+            <li class:list={[i === 0 && 'is-active']} data-switch-item={e.id} data-reveal style={`--d:${i * 60}ms`}>
+              <button type="button" aria-expanded="false">
+                <span class="exp__num">{String(i + 1).padStart(2, '0')}</span>
+                <span class="exp__word serif">{e.word}</span>
+                <span class="exp__line">{e.line}</span>
+              </button>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .exp__media,
+  .exp__content {
+    grid-column: 1 / -1;
+  }
+  .exp__stack {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+  .exp__image {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1.06);
+    transition:
+      opacity 1.1s var(--ease-calm),
+      transform 2.4s var(--ease-out);
+  }
+  .exp__image.is-active {
+    opacity: 1;
+    transform: none;
+  }
+  .exp__content {
+    margin-top: 2.5rem;
+  }
+  .exp__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .exp__intro {
+    margin-top: 1.5rem;
+    max-width: 30rem;
+    color: var(--muted);
+  }
+  .exp__list {
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+    border-top: 1px solid var(--line);
+  }
+  .exp__list li {
+    border-bottom: 1px solid var(--line);
+  }
+  .exp__list button {
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    align-items: baseline;
+    column-gap: 0.5rem;
+    width: 100%;
+    padding-block: clamp(0.85rem, 1.4vw, 1.4rem);
+    text-align: left;
+  }
+  .exp__num {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+  }
+  .exp__word {
+    font-size: clamp(2.2rem, 1.3rem + 3.6vw, 5rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    opacity: 0.34;
+    transition:
+      opacity 0.6s var(--ease-out),
+      transform 0.8s var(--ease-out);
+  }
+  /* The one-line description opens under the active word */
+  .exp__line {
+    grid-column: 2;
+    display: block;
+    max-height: 0;
+    overflow: hidden;
+    color: var(--muted);
+    opacity: 0;
+    transition:
+      max-height 0.8s var(--ease-out),
+      opacity 0.6s var(--ease-out),
+      padding 0.8s var(--ease-out);
+  }
+  .exp__list li.is-active .exp__word {
+    opacity: 1;
+    font-style: italic;
+    transform: translateX(0.6rem);
+  }
+  .exp__list li.is-active .exp__line {
+    max-height: 4.5em;
+    padding-top: 0.35rem;
+    opacity: 1;
+  }
+
+  @media (min-width: 60rem) {
+    .exp__media {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+    }
+    .exp__stack {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+      aspect-ratio: 4 / 5;
+      max-height: calc(100svh - var(--header-h) - 4rem);
+      width: 100%;
+    }
+    .exp__content {
+      grid-column: 7 / span 6;
+      grid-row: 1;
+      margin-top: 0;
+    }
+  }
+</style>

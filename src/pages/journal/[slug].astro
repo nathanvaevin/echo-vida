@@ -1,0 +1,248 @@
+---
+/**
+ * One journal entry. The same template serves all four types:
+ * a video leads with its player, a moment is set large and brief,
+ * reflections and stories lead with their image and read as an essay.
+ */
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Media from '../../components/Media.astro';
+import VideoEmbed from '../../components/VideoEmbed.astro';
+import JournalCard from '../../components/JournalCard.astro';
+import { formatDate, getJournal, journalTypes, youtubeId, type JournalEntry } from '../../lib/content';
+import { site } from '../../data/site';
+
+export async function getStaticPaths() {
+  const entries = await getJournal();
+  return entries.map((entry, i) => ({
+    params: { slug: entry.id },
+    // Entries are sorted newest first.
+    props: { entry, newer: entries[i - 1], older: entries[i + 1] },
+  }));
+}
+
+interface Props {
+  entry: JournalEntry;
+  newer?: JournalEntry;
+  older?: JournalEntry;
+}
+const { entry, newer, older } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const videoId = youtubeId(data.youtubeUrl);
+const more = [older, newer].filter((e): e is JournalEntry => Boolean(e));
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': data.type === 'video' ? 'VideoObject' : 'Article',
+  headline: data.title,
+  name: data.title,
+  description: data.excerpt,
+  datePublished: data.date.toISOString(),
+  uploadDate: data.date.toISOString(),
+  author: { '@type': 'Person', name: data.author },
+  publisher: { '@type': 'Organization', name: site.name },
+};
+---
+
+<Base
+  title={data.title}
+  description={data.excerpt}
+  image={data.cover ?? 'heroJournal'}
+  headerTone="dark"
+  type="article"
+  published={data.date}
+  noindex={data.placeholder}
+>
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(articleLd)} />
+
+  <article class:list={['entry', `entry--${data.type}`]} data-theme="ivory">
+    <header class="entry__head container container--narrow">
+      <p class="entry__back"><a class="caps" href="/journal/">← The Echo Journal</a></p>
+      <p class="entry__meta caps" data-reveal="fade">
+        <span class="entry__type">{journalTypes[data.type].label}</span>
+        <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+        <span>{data.author}</span>
+        {data.placeholder && site.showPlaceholders && <span class="ph-tag">Sample</span>}
+      </p>
+      <h1 class="entry__title serif" data-split>{data.title}</h1>
+      {data.excerpt && data.type !== 'moment' && <p class="lede entry__excerpt" data-reveal style="--d:300ms">{data.excerpt}</p>}
+    </header>
+
+    {
+      videoId ? (
+        <div class="container container--narrow entry__lead" data-reveal>
+          <VideoEmbed id={videoId} title={data.title} format={data.videoFormat} />
+        </div>
+      ) : (
+        data.cover && (
+          <div class="container entry__lead">
+            <Media image={data.cover} alt={data.coverAlt ?? ''} ratio={data.type === 'moment' ? '3 / 2' : '21 / 10'} reveal="mask" loading="eager" sizes="(min-width: 96rem) 92rem, 94vw" />
+          </div>
+        )
+      )
+    }
+
+    <div class="container container--narrow entry__body">
+      {
+        data.type === 'video' && !videoId && site.showPlaceholders && (
+          <div class="ph-note">
+            <span class="ph-tag">Video to be added</span>
+            <br />
+            Add a YouTube link to this entry and the player will appear here.
+          </div>
+        )
+      }
+      <div class="prose">
+        <Content />
+      </div>
+
+      <footer class="entry__foot">
+        {
+          data.topics.length > 0 && (
+            <ul class="entry__topics plain-list" aria-label="Topics">
+              {data.topics.map((topic) => <li>{topic}</li>)}
+            </ul>
+          )
+        }
+        <p class="entry__links">
+          {data.youtubeUrl && <a class="link" href={data.youtubeUrl} target="_blank" rel="noopener">Watch on YouTube</a>}
+          {data.instagramUrl && <a class="link" href={data.instagramUrl} target="_blank" rel="noopener">See it on Instagram</a>}
+        </p>
+      </footer>
+    </div>
+  </article>
+
+  {
+    more.length > 0 && (
+      <section class="section section--tight more" data-theme="sand">
+        <div class="container">
+          <header class="more__head">
+            <p class="label">Keep reading</p>
+            <a class="link" href="/journal/">All of the Journal</a>
+          </header>
+          <div class="more__grid">
+            {more.map((e) => <JournalCard entry={e} ratio="3 / 2" sizes="(min-width: 48rem) 45vw, 100vw" />)}
+          </div>
+        </div>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .entry {
+    padding-top: calc(var(--header-h) + clamp(2rem, 5vw, 4rem));
+    padding-bottom: var(--section);
+  }
+  .entry__back a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--muted);
+    transition: color 0.4s;
+  }
+  .entry__back a:hover {
+    color: var(--accent);
+  }
+  .entry__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    margin-top: clamp(1.5rem, 4vw, 3.5rem);
+    color: var(--muted);
+  }
+  .entry__type {
+    color: var(--accent);
+  }
+  .entry__title {
+    margin-top: 1.25rem;
+    font-size: clamp(2.6rem, 1.5rem + 5.2vw, 6rem);
+    font-weight: 300;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .entry--moment .entry__title {
+    font-style: italic;
+  }
+  .entry__excerpt {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 38rem;
+    color: var(--muted);
+  }
+  .entry__lead {
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+  }
+  .entry__body {
+    display: grid;
+    gap: 2.5rem;
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+  }
+  .entry__body .ph-note {
+    max-width: 40rem;
+  }
+  .entry--moment .prose {
+    font-family: var(--font-serif);
+    font-size: var(--step-2);
+    font-weight: 300;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+  }
+  .entry--moment .prose :global(em) {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-style: normal;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+  .entry__foot {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 40rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--line);
+  }
+  .entry__foot:not(:has(li, a)) {
+    display: none;
+  }
+  .entry__topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .entry__topics li {
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .entry__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.5rem;
+  }
+  .entry__links:empty {
+    display: none;
+  }
+  .more__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-bottom: clamp(2rem, 4vw, 3rem);
+  }
+  .more__grid {
+    display: grid;
+    gap: 2.5rem clamp(1.25rem, 3vw, 3rem);
+  }
+  @media (min-width: 48rem) {
+    .more__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

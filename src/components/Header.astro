@@ -1,0 +1,353 @@
+---
+/**
+ * Site header and full-screen menu.
+ * `tone="light"` → light text, for pages that open on a dark image (default).
+ * `tone="dark"`  → dark text, for pages that open on a light background.
+ * After scrolling, the bar always turns solid ivory.
+ */
+import { nav, site } from '../data/site';
+import { dimensions } from '../data/dimensions';
+import Mark from './Mark.astro';
+import SoundControl from './SoundControl.astro';
+import DimensionGlyph from './DimensionGlyph.astro';
+
+interface Props {
+  tone?: 'light' | 'dark';
+}
+const { tone = 'light' } = Astro.props;
+// The path without any base folder, so the current page is found on any host.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const pathname = base && Astro.url.pathname.startsWith(base) ? Astro.url.pathname.slice(base.length) : Astro.url.pathname;
+const path = pathname.replace(/\/?$/, '/');
+const isCurrent = (href: string) => path === href || (href !== '/' && path.startsWith(href));
+---
+
+<header class="header" data-header data-tone={tone}>
+  <div class="header__bar container">
+    <a class="wordmark" href="/" aria-label={`${site.name} — home`}>
+      <Mark />
+      <span>{site.name}</span>
+    </a>
+
+    <nav class="header__nav" aria-label="Main">
+      <ul class="plain-list">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <div class="header__tools">
+      <SoundControl />
+      <button
+        class="menu-toggle"
+        type="button"
+        data-menu-toggle
+        aria-expanded="false"
+        aria-controls="site-menu"
+      >
+        <span data-menu-label>Menu</span>
+        <span class="menu-toggle__icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="menu" id="site-menu" data-menu data-theme="forest" inert>
+  <div class="menu__inner container">
+    <nav aria-label="All pages">
+      <ul class="menu__list plain-list">
+        <li style="--n:0">
+          <a href="/" aria-current={path === '/' ? 'page' : undefined}>
+            <span class="menu__label">Home</span>
+          </a>
+        </li>
+        {
+          nav.map((item, i) => (
+            <li style={`--n:${i + 1}`}>
+              <a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+                <span class="menu__label">{item.label}</span>
+                {item.note && <span class="menu__note">{item.note}</span>}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="menu__foot">
+      <p class="caps">{site.sanctuary.name} · {site.sanctuary.place}, {site.sanctuary.country}</p>
+      <ul class="menu__glyphs plain-list" aria-label="The five dimensions">
+        {
+          dimensions.map((d) => (
+            <li title={d.name}>
+              <DimensionGlyph id={d.id} size="1.4rem" />
+              <span class="sr-only">{d.name}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</div>
+
+<style>
+  .header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 100;
+    color: var(--ivory-100);
+    transition:
+      transform 0.7s var(--ease-out),
+      background-color 0.5s var(--ease-out),
+      color 0.5s var(--ease-out),
+      box-shadow 0.5s var(--ease-out);
+  }
+  .header[data-tone='dark'] {
+    color: var(--charcoal-900);
+  }
+  .header.is-solid {
+    color: var(--charcoal-900);
+    background: rgb(245 240 230 / 0.9);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 1px 0 rgb(27 26 24 / 0.1);
+  }
+  .header.is-hidden {
+    transform: translateY(-101%);
+  }
+  :global(.menu-open) .header {
+    color: var(--ivory-100);
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    transform: none;
+  }
+  .header__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    height: var(--header-h);
+  }
+
+  .wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 2.75rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .header__nav {
+    display: none;
+  }
+  .header__nav ul {
+    display: flex;
+    gap: clamp(1.1rem, 1.7vw, 2rem);
+  }
+  .header__nav a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    opacity: 0.82;
+    transition: opacity 0.4s var(--ease-out);
+  }
+  .header__nav a::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.55rem;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .header__nav a:hover,
+  .header__nav a:focus-visible,
+  .header__nav a[aria-current] {
+    opacity: 1;
+  }
+  .header__nav a:hover::after,
+  .header__nav a:focus-visible::after,
+  .header__nav a[aria-current]::after {
+    transform: scaleX(1);
+  }
+
+  .header__tools {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.75rem, 2vw, 1.75rem);
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-height: 2.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  .menu-toggle__icon {
+    position: relative;
+    width: 1.6rem;
+    height: 0.6rem;
+  }
+  .menu-toggle__icon i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .menu-toggle__icon i:first-child {
+    top: 0;
+  }
+  .menu-toggle__icon i:last-child {
+    bottom: 0;
+  }
+  .menu-toggle[aria-expanded='true'] i:first-child {
+    transform: translateY(0.24rem) rotate(20deg);
+  }
+  .menu-toggle[aria-expanded='true'] i:last-child {
+    transform: translateY(-0.24rem) rotate(-20deg);
+  }
+
+  @media (min-width: 78rem) {
+    .header__nav {
+      display: block;
+    }
+    .menu-toggle {
+      display: none;
+    }
+  }
+
+  /* Full-screen menu */
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    visibility: hidden;
+    clip-path: inset(0 0 100% 0);
+    transition:
+      clip-path 0.9s var(--ease-calm),
+      opacity 0.4s linear,
+      visibility 0s linear 0.9s;
+  }
+  :global(.menu-open) .menu {
+    opacity: 1;
+    visibility: visible;
+    clip-path: inset(0);
+    transition:
+      clip-path 0.9s var(--ease-calm),
+      opacity 0.3s linear,
+      visibility 0s;
+  }
+  :global(html.menu-open) {
+    overflow: hidden;
+  }
+  .menu__inner {
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 3rem;
+    padding-top: calc(var(--header-h) + clamp(1.5rem, 5vh, 4rem));
+    padding-bottom: 2rem;
+  }
+  .menu__list {
+    display: grid;
+    gap: 0.1rem;
+  }
+  .menu__list li {
+    opacity: 0;
+    transform: translateY(1.2rem);
+    transition:
+      opacity 0.3s linear,
+      transform 0.3s linear;
+  }
+  :global(.menu-open) .menu__list li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.9s var(--ease-out) calc(0.25s + var(--n) * 45ms),
+      transform 0.9s var(--ease-out) calc(0.25s + var(--n) * 45ms);
+  }
+  .menu__list a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 0.42rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .menu__label {
+    font-family: var(--font-serif);
+    font-weight: 300;
+    font-size: clamp(1.7rem, 0.5rem + 3.3vh, 3.2rem);
+    white-space: nowrap;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    transition:
+      transform 0.6s var(--ease-out),
+      color 0.4s;
+  }
+  .menu__list a:hover .menu__label,
+  .menu__list a:focus-visible .menu__label {
+    transform: translateX(0.6rem);
+    font-style: italic;
+  }
+  .menu__list a[aria-current] .menu__label {
+    color: var(--accent);
+    font-style: italic;
+  }
+  .menu__note {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  @media (max-width: 34rem) {
+    .menu__note {
+      display: none;
+    }
+  }
+  .menu__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    color: var(--muted);
+  }
+  .menu__glyphs {
+    display: flex;
+    gap: 1.1rem;
+  }
+</style>

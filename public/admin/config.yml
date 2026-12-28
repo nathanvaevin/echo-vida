@@ -1,0 +1,205 @@
+# Echo Vida content editor (Decap CMS), served at /admin.
+#
+# It edits the files in src/content/ — the same files the website is built
+# from — so nothing here is a separate database. The fields mirror the schemas
+# in src/content.config.ts: keep the two in step when adding a field.
+#
+# To try it on this computer:   npx decap-server   (then open /admin)
+# To use it on the live site:   connect a backend, see README.md → "Editing content".
+
+backend:
+  name: git-gateway
+  branch: main
+local_backend: true
+
+site_url: /
+publish_mode: simple
+media_folder: src/assets/images/uploads
+public_folder: ../../assets/images/uploads
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+# Fields shared by several collections
+x-fields:
+  draft: &draft
+    { label: 'Draft (hidden from the site)', name: draft, widget: boolean, default: false, required: false }
+  placeholder: &placeholder
+    { label: 'Sample content (tagged as a placeholder)', name: placeholder, widget: boolean, default: false, required: false }
+  order: &order
+    { label: 'Position in the list (lower comes first)', name: order, widget: number, value_type: int, default: 100, required: false }
+  image: &image
+    { label: Image, name: image, widget: image, required: false }
+  imageAlt: &imageAlt
+    { label: 'Image description (for screen readers)', name: imageAlt, widget: string, required: false }
+  body: &body
+    { label: Text, name: body, widget: markdown, required: false }
+
+collections:
+  - name: journal
+    label: The Echo Journal
+    label_singular: Journal entry
+    folder: src/content/journal
+    create: true
+    slug: '{{slug}}'
+    summary: '{{title}} — {{type}}'
+    sortable_fields: [date, title]
+    view_filters:
+      - { label: Featured, field: featured, pattern: true }
+      - { label: On the homepage, field: homepage, pattern: true }
+      - { label: Drafts, field: draft, pattern: true }
+    fields:
+      - { label: Title, name: title, widget: string }
+      - label: Type
+        name: type
+        widget: select
+        default: reflection
+        options:
+          - { label: 'Reflection — a written piece', value: reflection }
+          - { label: 'Video — short or long', value: video }
+          - { label: 'Moment — a brief observation, quote or photograph', value: moment }
+          - { label: 'Story — a featured, immersive piece', value: story }
+      - { label: Date, name: date, widget: datetime, format: 'YYYY-MM-DD', time_format: false }
+      - { label: 'Short introduction', name: excerpt, widget: text, required: false }
+      - { label: Author, name: author, widget: string, default: Piero }
+      - label: Topics
+        name: topics
+        widget: select
+        multiple: true
+        required: false
+        options:
+          - Simplicity
+          - Silence
+          - Nature
+          - The human body
+          - Awareness and presence
+          - Walking and movement
+          - Water and natural elements
+          - Time and natural rhythms
+          - Transformation
+          - The experience of being human
+          - Connection
+      - { label: 'Cover image', name: cover, widget: image, required: false }
+      - { label: 'Cover description (for screen readers)', name: coverAlt, widget: string, required: false }
+      - { label: 'YouTube link', name: youtubeUrl, widget: string, required: false, hint: 'Paste the address of the video. The player appears at the top of the entry.' }
+      - { label: 'Video format', name: videoFormat, widget: select, options: [long, short], default: long, required: false }
+      - { label: 'Instagram link', name: instagramUrl, widget: string, required: false, hint: 'Address of the original post or Reel, if this entry comes from Instagram.' }
+      - { label: 'Featured (large, at the top of the Journal)', name: featured, widget: boolean, default: false, required: false }
+      - { label: 'Show on the homepage', name: homepage, widget: boolean, default: false, required: false }
+      - *draft
+      - *placeholder
+      - *body
+
+  - name: programmes
+    label: "Buddha's Airlines"
+    label_singular: Programme
+    folder: src/content/programmes
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Name, name: title, widget: string }
+      - { label: 'Short description', name: summary, widget: text, required: false }
+      - *image
+      - *imageAlt
+      - { label: Dates, name: dates, widget: string, required: false }
+      - { label: Duration, name: duration, widget: string, required: false }
+      - { label: Price, name: price, widget: string, required: false }
+      - { label: 'Guided by', name: guidedBy, widget: string, required: false }
+      - *order
+      - *draft
+      - *placeholder
+      - *body
+
+  - name: therapies
+    label: Therapies
+    label_singular: Therapy
+    folder: src/content/therapies
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Name, name: title, widget: string }
+      - { label: 'Short description', name: summary, widget: text, required: false }
+      - *image
+      - *imageAlt
+      - { label: Duration, name: duration, widget: string, required: false }
+      - { label: 'Offered by', name: offeredBy, widget: string, required: false }
+      - *order
+      - *draft
+      - *placeholder
+      - *body
+
+  - name: spaces
+    label: Spaces
+    label_singular: Space
+    folder: src/content/spaces
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Name, name: title, widget: string }
+      - { label: Dimension, name: dimension, widget: select, options: [water, earth, fire, air, silence] }
+      - { label: 'Short description', name: summary, widget: text, required: false }
+      - *image
+      - *imageAlt
+      - { label: 'Details confirmed', name: confirmed, widget: boolean, default: true, required: false }
+      - *order
+      - *draft
+      - *placeholder
+      - *body
+
+  - name: art
+    label: Art
+    label_singular: Work
+    folder: src/content/art
+    create: true
+    slug: '{{slug}}'
+    fields:
+      - { label: Title, name: title, widget: string }
+      - { label: Artist, name: artist, widget: string, required: false }
+      - { label: Year, name: year, widget: string, required: false }
+      - { label: Medium, name: medium, widget: string, required: false }
+      - { label: 'Image of the work', name: image, widget: image, required: false }
+      - *imageAlt
+      - { label: 'Frame shape (when there is no image yet)', name: format, widget: select, options: [portrait, landscape, square], default: portrait, required: false }
+      - *order
+      - *draft
+      - *placeholder
+
+  - name: social
+    label: 'Instagram & YouTube (manual lists)'
+    delete: false
+    files:
+      - name: youtube
+        label: 'YouTube videos'
+        file: src/content/social/youtube.json
+        description: 'Only used when the YouTube channel is not connected automatically.'
+        fields:
+          - label: Videos
+            name: items
+            widget: list
+            summary: '{{fields.title}}'
+            fields:
+              - { label: 'Reference (any unique word)', name: id, widget: string }
+              - { label: 'YouTube link', name: url, widget: string }
+              - { label: Title, name: title, widget: string }
+              - { label: Description, name: description, widget: text, required: false }
+              - { label: Date, name: date, widget: datetime, format: 'YYYY-MM-DD', time_format: false, required: false }
+              - { label: Format, name: format, widget: select, options: [long, short], default: long }
+              - { label: Featured, name: featured, widget: boolean, default: false, required: false }
+      - name: instagram
+        label: 'Instagram posts'
+        file: src/content/social/instagram.json
+        description: 'Only used when the Instagram account is not connected automatically.'
+        fields:
+          - label: Posts
+            name: items
+            widget: list
+            summary: '{{fields.caption}}'
+            fields:
+              - { label: 'Reference (any unique word)', name: id, widget: string }
+              - { label: 'Link to the post or Reel', name: permalink, widget: string }
+              - { label: Caption, name: caption, widget: text, required: false }
+              - { label: Date, name: date, widget: datetime, format: 'YYYY-MM-DD', time_format: false, required: false }
+              - { label: 'Thumbnail (address of an image, or a path under /public)', name: thumbnail, widget: string, required: false }
+              - { label: Kind, name: kind, widget: select, options: [post, reel], default: post }
+              - { label: Featured, name: featured, widget: boolean, default: false, required: false }

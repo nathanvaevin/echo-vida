@@ -1,0 +1,32 @@
+---
+/**
+ * Homepage: one continuous story in ten movements.
+ * Arrival → invitation → human experience → five dimensions → the sanctuary
+ * → Buddha's Airlines → Nature's Technology → the Journal → the story →
+ * a closing invitation.
+ */
+import Base from '../layouts/Base.astro';
+import Hero from '../components/home/Hero.astro';
+import Invitation from '../components/home/Invitation.astro';
+import HumanExperience from '../components/home/HumanExperience.astro';
+import Dimensions from '../components/home/Dimensions.astro';
+import Sanctuary from '../components/home/Sanctuary.astro';
+import Airlines from '../components/home/Airlines.astro';
+import NatureTech from '../components/home/NatureTech.astro';
+import JournalPreview from '../components/home/JournalPreview.astro';
+import Story from '../components/home/Story.astro';
+import Closing from '../components/Closing.astro';
+---
+
+<Base>
+  <Hero />
+  <Invitation />
+  <HumanExperience />
+  <Dimensions />
+  <Sanctuary />
+  <Airlines />
+  <NatureTech />
+  <JournalPreview />
+  <Story />
+  <Closing image="closing" label="An invitation">When you are ready, <em>come and see.</em></Closing>
+</Base>

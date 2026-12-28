@@ -1,0 +1,482 @@
+---
+/**
+ * The Echo Journal.
+ * Entries: src/content/journal (written reflections, videos, moments, stories).
+ * Recent YouTube videos and Instagram posts are added below through
+ * lib/youtube.ts and lib/instagram.ts, each with a manual fallback.
+ */
+import Base from '../../layouts/Base.astro';
+import Closing from '../../components/Closing.astro';
+import Media from '../../components/Media.astro';
+import JournalCard from '../../components/JournalCard.astro';
+import { formatDate, getJournal, journalTypes, type JournalType } from '../../lib/content';
+import { getYouTubeVideos } from '../../lib/youtube';
+import { getInstagramPosts } from '../../lib/instagram';
+import { site } from '../../data/site';
+
+const entries = await getJournal();
+const featured = entries.find((e) => e.data.featured) ?? entries.find((e) => e.data.cover);
+const rest = entries.filter((e) => e !== featured);
+const types = (Object.keys(journalTypes) as JournalType[]).filter((t) =>
+  rest.some((e) => e.data.type === t),
+);
+
+const [videos, posts] = await Promise.all([getYouTubeVideos(6), getInstagramPosts(8)]);
+
+// A repeating pattern of widths and proportions keeps the page from reading
+// as a uniform feed.
+const rhythm = [
+  { span: 'a', ratio: '4 / 5' },
+  { span: 'b', ratio: '3 / 2' },
+  { span: 'c', ratio: '1 / 1' },
+  { span: 'd', ratio: '4 / 5' },
+  { span: 'e', ratio: '3 / 2' },
+];
+---
+
+<Base
+  title="The Echo Journal"
+  description={`Reflections, videos and moments from ${site.founder.knownAs}: simplicity, silence, nature and the experience of being human.`}
+  image={featured?.data.cover ?? 'heroJournal'}
+  headerTone="dark"
+>
+  <header class="mast" data-theme="ivory">
+    <div class="container">
+      <p class="mast__line caps" data-reveal="fade">
+        <span>{site.name}</span>
+        <span>{site.founder.knownAs}'s voice, reflections and wisdom</span>
+        <span>{site.sanctuary.place}, {site.sanctuary.country}</span>
+      </p>
+      <h1 class="mast__title serif" data-split>The Echo <em>Journal</em></h1>
+      <p class="lede mast__intro" data-reveal style="--d:400ms">
+        Not a blog, but a place that stays alive: thoughts on simplicity, silence, nature, the body
+        and the experience of being human, shared as they arise.
+      </p>
+    </div>
+  </header>
+
+  {
+    featured && (
+      <section class="feature grain" data-theme="forest">
+        <a href={`/journal/${featured.id}/`} class="feature__link" data-cursor-label="Read">
+          {featured.data.cover && (
+            <Media image={featured.data.cover} alt={featured.data.coverAlt ?? ''} fill parallax sizes="100vw" loading="eager" />
+          )}
+          <div class="feature__shade" aria-hidden="true" />
+          <div class="container feature__inner">
+            <p class="feature__meta caps">
+              <span>Featured {journalTypes[featured.data.type].label.toLowerCase()}</span>
+              <time datetime={featured.data.date.toISOString()}>{formatDate(featured.data.date)}</time>
+              {featured.data.placeholder && <span class="ph-tag">Sample</span>}
+            </p>
+            <h2 class="h1 feature__title">{featured.data.title}</h2>
+            {featured.data.excerpt && <p class="lede feature__excerpt">{featured.data.excerpt}</p>}
+            <span class="link">Read</span>
+          </div>
+        </a>
+      </section>
+    )
+  }
+
+  <section class="section" data-theme="ivory">
+    <div class="container">
+      {
+        rest.length > 0 ? (
+          <>
+            <div class="filters" data-filter-bar="#journal-grid" role="group" aria-label="Filter the Journal">
+              <button type="button" data-filter="all" aria-pressed="true">Everything</button>
+              {types.map((t) => (
+                <button type="button" data-filter={t} aria-pressed="false">
+                  {journalTypes[t].plural}
+                </button>
+              ))}
+            </div>
+            <div class="jgrid" id="journal-grid">
+              {rest.map((entry, i) => {
+                const r = rhythm[i % rhythm.length];
+                return (
+                  <div class:list={['jgrid__item', `jgrid__item--${r.span}`]} data-type={entry.data.type}>
+                    <JournalCard entry={entry} ratio={r.ratio} sizes="(min-width: 60rem) 45vw, 100vw" />
+                  </div>
+                );
+              })}
+              <p class="muted" data-filter-empty hidden>Nothing here yet.</p>
+            </div>
+          </>
+        ) : (
+          !featured && <p class="lede muted">The first reflections are on their way.</p>
+        )
+      }
+    </div>
+  </section>
+
+  {
+    (videos.length > 0 || site.showPlaceholders) && (
+      <section class="section social" data-theme="charcoal">
+        <div class="container">
+          <header class="social__head">
+            <div>
+              <p class="label" data-reveal="fade">On YouTube</p>
+              <h2 class="h2" data-split>Recent <em>videos.</em></h2>
+            </div>
+            {site.social.youtube && (
+              <a class="link" href={site.social.youtube} target="_blank" rel="noopener">The channel</a>
+            )}
+          </header>
+          {videos.length > 0 ? (
+            <ul class="vids plain-list">
+              {videos.map((v, i) => (
+                <li class:list={[v.format === 'short' && 'vids__short']} data-reveal style={`--d:${(i % 3) * 90}ms`}>
+                  <a href={v.url} target="_blank" rel="noopener">
+                    <span class="vids__thumb">
+                      <img src={v.thumbnail} alt="" loading="lazy" decoding="async" />
+                      <span class="vids__play" aria-hidden="true" />
+                    </span>
+                    <span class="vids__meta caps">
+                      {v.format === 'short' ? 'Short' : 'Video'}
+                      {v.date && <time datetime={v.date.toISOString()}>{formatDate(v.date, 'short')}</time>}
+                    </span>
+                    <span class="serif vids__title">{v.title}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div class="ph-note">
+              <span class="ph-tag">To be connected</span>
+              <br />
+              Recent videos from the Echo Vida channel will appear here. Set{' '}
+              <code>YOUTUBE_CHANNEL_ID</code> to connect the channel, or list videos by hand in{' '}
+              <code>src/content/social/youtube.json</code>.
+            </div>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  {
+    (posts.length > 0 || site.showPlaceholders) && (
+      <section class="section social" data-theme="sand">
+        <div class="container">
+          <header class="social__head">
+            <div>
+              <p class="label" data-reveal="fade">On Instagram</p>
+              <h2 class="h2" data-split>Small <em>moments.</em></h2>
+            </div>
+            {site.social.instagram && (
+              <a class="link" href={site.social.instagram} target="_blank" rel="noopener">Follow along</a>
+            )}
+          </header>
+          {posts.length > 0 ? (
+            <ul class="insta plain-list">
+              {posts.map((p, i) => (
+                <li data-reveal style={`--d:${(i % 4) * 80}ms`}>
+                  <a href={p.permalink} target="_blank" rel="noopener" aria-label={`${p.kind === 'reel' ? 'Reel' : 'Post'} on Instagram${p.caption ? `: ${p.caption.slice(0, 80)}` : ''}`}>
+                    {p.thumbnail ? (
+                      <img src={p.thumbnail} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <span class="insta__text serif">{p.caption ?? 'View on Instagram'}</span>
+                    )}
+                    {p.kind === 'reel' && <span class="insta__kind caps">Reel</span>}
+                  </a>
+                  {p.caption && p.thumbnail && <p class="insta__caption small muted">{p.caption}</p>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div class="ph-note">
+              <span class="ph-tag">To be connected</span>
+              <br />
+              Recent posts and Reels will appear here. Set <code>INSTAGRAM_ACCESS_TOKEN</code> to
+              connect the account, or list posts by hand in{' '}
+              <code>src/content/social/instagram.json</code>.
+            </div>
+          )}
+        </div>
+      </section>
+    )
+  }
+
+  <Closing image="closingJournal" label="From words to the place itself" cta="Begin a conversation">
+    Reading is one way in. <em>Being here is another.</em>
+  </Closing>
+</Base>
+
+<style>
+  .mast {
+    padding-top: calc(var(--header-h) + clamp(2.5rem, 7vw, 6rem));
+    padding-bottom: clamp(2.5rem, 6vw, 5rem);
+  }
+  .mast__line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.4rem 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .mast__title {
+    margin-top: clamp(1.25rem, 3vw, 2.5rem);
+    font-size: clamp(3.4rem, 1rem + 13.5vw, 15rem);
+    line-height: 0.88;
+    letter-spacing: -0.045em;
+  }
+  .mast__intro {
+    margin-top: clamp(1.75rem, 4vw, 3.5rem);
+    max-width: 36rem;
+  }
+  @media (min-width: 60rem) {
+    .mast__intro {
+      margin-left: auto;
+    }
+  }
+
+  /* Featured story */
+  .feature {
+    position: relative;
+    overflow: hidden;
+    --bg: var(--forest-900);
+  }
+  .feature__link {
+    display: flex;
+    align-items: flex-end;
+    min-height: min(92svh, 56rem);
+  }
+  .feature__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(to top, rgb(10 15 12 / 0.88), rgb(10 15 12 / 0.15) 65%);
+  }
+  .feature__inner {
+    position: relative;
+    z-index: 4;
+    display: grid;
+    gap: 1.25rem;
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+  }
+  .feature__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+    color: rgb(245 240 230 / 0.82);
+  }
+  .feature__title {
+    max-width: 14ch;
+    font-size: clamp(2.8rem, 1.6rem + 6vw, 7rem);
+  }
+  .feature__excerpt {
+    max-width: 36rem;
+    color: rgb(245 240 230 / 0.9);
+  }
+  .feature .link {
+    justify-self: start;
+    margin-top: 0.5rem;
+  }
+  .feature__link:hover .link::after {
+    transform: translateX(0.4rem);
+  }
+
+  /* Filter */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .filters button {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.15rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    transition:
+      background-color 0.4s var(--ease-out),
+      color 0.4s var(--ease-out),
+      border-color 0.4s var(--ease-out);
+  }
+  .filters button:hover {
+    border-color: var(--fg);
+  }
+  .filters button[aria-pressed='true'] {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--bg);
+  }
+
+  /* Editorial grid */
+  .jgrid {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 5.5rem) clamp(1.25rem, 3vw, 3rem);
+  }
+  @media (min-width: 44rem) {
+    .jgrid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      align-items: start;
+    }
+    .jgrid__item {
+      grid-column: span 6;
+    }
+  }
+  @media (min-width: 60rem) {
+    .jgrid__item--a {
+      grid-column: 1 / span 5;
+    }
+    .jgrid__item--b {
+      grid-column: 7 / span 6;
+      margin-top: clamp(3rem, 9vw, 9rem);
+    }
+    .jgrid__item--c {
+      grid-column: 2 / span 4;
+    }
+    .jgrid__item--d {
+      grid-column: 8 / span 4;
+      margin-top: clamp(-6rem, -5vw, -2rem);
+    }
+    .jgrid__item--e {
+      grid-column: 3 / span 7;
+    }
+  }
+
+  /* YouTube and Instagram */
+  .social__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+  .social__head .h2 {
+    margin-top: clamp(1rem, 2vw, 1.5rem);
+  }
+  .social .ph-note {
+    max-width: 40rem;
+  }
+  .social code {
+    font-size: 0.85em;
+  }
+  .vids {
+    display: grid;
+    gap: 2.5rem clamp(1.25rem, 2.5vw, 2.5rem);
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  }
+  .vids a {
+    display: grid;
+    gap: 0.6rem;
+  }
+  .vids__thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .vids__short .vids__thumb {
+    aspect-ratio: 9 / 16;
+  }
+  .vids__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.86);
+    transition: transform 1.6s var(--ease-out);
+  }
+  .vids a:hover img {
+    transform: scale(1.04);
+  }
+  .vids__play {
+    position: absolute;
+    left: 1rem;
+    bottom: 1rem;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 1px solid rgb(245 240 230 / 0.75);
+    border-radius: 50%;
+    background: rgb(12 18 14 / 0.3);
+  }
+  .vids__play::before {
+    content: '';
+    margin-left: 0.2rem;
+    border-style: solid;
+    border-width: 0.35rem 0 0.35rem 0.6rem;
+    border-color: transparent transparent transparent var(--ivory-100);
+  }
+  .vids__meta {
+    display: flex;
+    gap: 1rem;
+    margin-top: 0.4rem;
+    font-size: 0.6875rem;
+    color: var(--muted);
+  }
+  .vids__title {
+    font-size: 1.25rem;
+    line-height: 1.25;
+  }
+  .insta {
+    display: grid;
+    gap: clamp(1rem, 2vw, 1.75rem);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 48rem) {
+    .insta {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .insta a {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .insta img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.86);
+    transition: transform 1.6s var(--ease-out);
+  }
+  .insta a:hover img {
+    transform: scale(1.04);
+  }
+  .insta__text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 8;
+    line-clamp: 8;
+    overflow: hidden;
+    margin: 1.25rem;
+    font-size: 1.125rem;
+    font-style: italic;
+    line-height: 1.35;
+  }
+  .insta__kind {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 999px;
+    background: rgb(12 18 14 / 0.55);
+    color: var(--ivory-100);
+    font-size: 0.625rem;
+  }
+  .insta__caption {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    margin-top: 0.6rem;
+  }
+</style>

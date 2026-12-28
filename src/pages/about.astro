@@ -1,0 +1,260 @@
+---
+/**
+ * About. Only confirmed facts are stated: Amrita Zen is the sanctuary in
+ * Rupanco, Chile; Echo Vida is its public-facing message; Gianpiero Marini
+ * (Piero) is the founder. Everything else waits, visibly, to be supplied.
+ */
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Closing from '../components/Closing.astro';
+import Media from '../components/Media.astro';
+import Mark from '../components/Mark.astro';
+import { site } from '../data/site';
+
+const { sanctuary, founder } = site;
+---
+
+<Base
+  title="About"
+  description={`${sanctuary.name} is the house. ${site.name} is the message. The story of a sanctuary in ${sanctuary.place}, ${sanctuary.country}, and the philosophy that grew there.`}
+  image="heroAbout"
+>
+  <PageHero
+    image="heroAbout"
+    label="About"
+    intro={`A sanctuary in ${sanctuary.place}, ${sanctuary.country}, and the idea that grew there.`}
+  >
+    A house, <em>and its message.</em>
+  </PageHero>
+
+  <section class="section" data-theme="ivory">
+    <div class="container">
+      <p class="label" data-reveal="fade">Two names, one thing</p>
+      <div class="pair">
+        <article class="pair__item" data-reveal>
+          <p class="pair__role caps">The house</p>
+          <h2 class="h1">{sanctuary.name}</h2>
+          <p class="lede">
+            The physical sanctuary in {sanctuary.place}, {sanctuary.country}: forest, volcanoes, water
+            and fire. The place where this way of living has been cultivated and experienced over
+            many years.
+          </p>
+          <a class="link" href="/spaces/">See the spaces</a>
+        </article>
+        <div class="pair__mark" aria-hidden="true"><Mark size="2.5rem" /></div>
+        <article class="pair__item" data-reveal style="--d:150ms">
+          <p class="pair__role caps">The message</p>
+          <h2 class="h1"><em>{site.name}</em></h2>
+          <p class="lede">
+            The philosophy and public voice that carry that experience to a wider world. What is
+            lived at {sanctuary.name}, put into words, images and invitations.
+          </p>
+          <a class="link" href="/journal/">Read the Journal</a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section philosophy" data-theme="forest">
+    <div class="container grid">
+      <div class="philosophy__head">
+        <p class="label" data-reveal="fade">The philosophy</p>
+        <h2 class="h1" data-split>Return to <em>simple.</em></h2>
+      </div>
+      <div class="philosophy__text stack">
+        <p class="lede" data-reveal>
+          It begins with a plain observation: we often look outside ourselves for answers, while
+          growing more and more distant from the things that sustain us.
+        </p>
+        <p class="muted" data-reveal style="--d:100ms">
+          Nature offers another way of experiencing life. Walking through a forest. Watching the
+          sunset. Feeling cold mountain water. Sitting around a fire. Listening to the wind. Sharing
+          a meal. Breathing. Being still.
+        </p>
+        <p class="muted" data-reveal style="--d:200ms">
+          The intention is not to escape modern life for good. It is to rediscover a healthier
+          relationship with ourselves, with other people and with the world around us.
+        </p>
+        <p class="muted" data-reveal style="--d:300ms">
+          None of this asks for a belief, a background or any previous experience. It is open to
+          anyone.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" data-theme="ivory">
+    <div class="container grid history">
+      <div class="history__media">
+        <Media image="aboutHistory" ratio="4 / 5" reveal="mask" parallax="soft" sizes="(min-width: 60rem) 38vw, 100vw" />
+      </div>
+      <div class="history__text stack">
+        <p class="label" data-reveal="fade">The story of {sanctuary.name}</p>
+        <h2 class="h2" data-split>Years of practice, <em>in one place.</em></h2>
+        <p class="lede" data-reveal>
+          {sanctuary.name} is where this philosophy has been cultivated and experienced, day after
+          day, over many years. It is a way of living first, and a set of ideas second.
+        </p>
+        <p class="muted" data-reveal style="--d:100ms">
+          {site.name} is how that experience is now shared with a wider audience: the same
+          philosophy, offered to people who have not yet stood there.
+        </p>
+        {
+          site.showPlaceholders && (
+            <div class="ph-note" data-reveal>
+              <span class="ph-tag">To be supplied</span>
+              <br />
+              The history of {sanctuary.name} — how and when it began, and the moments that shaped it
+              — will be told here in {founder.knownAs}'s own words.
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section founder" data-theme="sand">
+    <div class="container grid">
+      <div class="founder__portrait" data-reveal>
+        <div class="founder__frame">
+          {site.showPlaceholders && <span class="ph-tag">Portrait to be supplied</span>}
+        </div>
+      </div>
+      <div class="founder__text stack">
+        <p class="label" data-reveal="fade">The founder</p>
+        <h2 class="h1" data-split>{founder.name}</h2>
+        <p class="founder__aka serif" data-reveal>Known to everyone as {founder.knownAs}.</p>
+        <p class="lede" data-reveal style="--d:100ms">
+          {founder.knownAs} is the founder of {site.name}. The best introduction is to listen:
+          reflections on simplicity, silence, nature and the experience of being human, in{' '}
+          {founder.knownAs}'s own voice, are shared in The Echo Journal.
+        </p>
+        {
+          site.showPlaceholders && (
+            <div class="ph-note" data-reveal>
+              <span class="ph-tag">To be supplied</span>
+              <br />
+              {founder.knownAs}'s story, told first-hand. Nothing is written here until it has been
+              supplied.
+            </div>
+          )
+        }
+        <p data-reveal><a class="link" href="/journal/">{founder.knownAs}'s voice</a></p>
+      </div>
+    </div>
+  </section>
+
+  <Closing image="closingAbout" label="An invitation">
+    The rest is better <em>told in person.</em>
+  </Closing>
+</Base>
+
+<style>
+  .pair {
+    display: grid;
+    gap: clamp(2.5rem, 6vw, 4rem);
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+  }
+  .pair__item {
+    display: grid;
+    gap: 1.25rem;
+    align-content: start;
+    justify-items: start;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--fg);
+  }
+  .pair__role {
+    color: var(--accent);
+  }
+  .pair__item .lede {
+    max-width: 30rem;
+    color: var(--muted);
+  }
+  .pair__mark {
+    display: none;
+    color: var(--accent);
+  }
+  @media (min-width: 60rem) {
+    .pair {
+      grid-template-columns: 1fr auto 1fr;
+      align-items: start;
+    }
+    .pair__mark {
+      display: block;
+      padding-top: 5.5rem;
+    }
+  }
+
+  .philosophy__head,
+  .philosophy__text {
+    grid-column: 1 / -1;
+  }
+  .philosophy__head .h1 {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .philosophy__text {
+    margin-top: 2rem;
+    max-width: 36rem;
+  }
+  @media (min-width: 60rem) {
+    .philosophy__head {
+      grid-column: 1 / span 5;
+    }
+    .philosophy__text {
+      grid-column: 7 / span 6;
+      margin-top: 0;
+    }
+  }
+
+  .history__media,
+  .history__text,
+  .founder__portrait,
+  .founder__text {
+    grid-column: 1 / -1;
+  }
+  .history__text {
+    margin-top: 2.5rem;
+    max-width: 34rem;
+  }
+  .founder__text {
+    margin-top: 2.5rem;
+    max-width: 36rem;
+  }
+  .founder__aka {
+    font-size: var(--step-1);
+    font-style: italic;
+    color: var(--muted);
+  }
+  .founder__frame {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    max-width: 26rem;
+    border-radius: var(--radius);
+    background: repeating-linear-gradient(135deg, rgb(27 26 24 / 0.06) 0 1px, transparent 1px 9px), var(--sand-300);
+    color: var(--muted);
+  }
+  .founder__frame .ph-tag {
+    background: var(--sand-200);
+  }
+  @media (min-width: 60rem) {
+    .history__media {
+      grid-column: 1 / span 5;
+    }
+    .history__text {
+      grid-column: 7 / span 6;
+      align-self: center;
+      margin-top: 0;
+    }
+    .founder__portrait {
+      grid-column: 8 / span 4;
+      grid-row: 1;
+    }
+    .founder__text {
+      grid-column: 1 / span 6;
+      grid-row: 1;
+      align-self: center;
+      margin-top: 0;
+    }
+  }
+</style>

@@ -1,0 +1,136 @@
+---
+/**
+ * Homepage opening. To use a film instead of a still, add a <video> inside
+ * the .hero__film element (muted, playsinline, loop, with the image as poster).
+ */
+import Media from '../Media.astro';
+import { site } from '../../data/site';
+---
+
+<section class="hero grain" data-theme="forest">
+  <div class="hero__film">
+    <Media image="heroHome" fill drift ripple={0.34} loading="eager" sizes="(orientation: portrait) 170vw, 100vw" />
+  </div>
+  <div class="hero__shade" aria-hidden="true"></div>
+
+  <div class="hero__inner container">
+    <p class="hero__place caps" data-reveal="fade" style="--d:200ms">
+      <span>{site.sanctuary.name}</span>
+      <span>{site.sanctuary.place} · {site.sanctuary.country}</span>
+    </p>
+
+    <h1 class="display hero__title" data-split style="--d:300ms">
+      The art of returning to <em>simple.</em>
+    </h1>
+
+    <div class="hero__foot">
+      <p class="lede hero__text" data-reveal style="--d:1100ms">
+        Reconnect with nature, rediscover silence and experience what it means to be alive.
+      </p>
+      <a class="hero__cue" href="#invitation" data-reveal="fade" style="--d:1600ms">
+        <span class="hero__breath" aria-hidden="true"></span>
+        <span>Take a breath, then scroll</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 100svh;
+    overflow: hidden;
+    --bg: var(--forest-900);
+  }
+  .hero__film {
+    position: absolute;
+    inset: 0;
+  }
+  .hero__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(to top, rgb(10 15 12 / 0.82) 0%, rgb(10 15 12 / 0.28) 46%, rgb(10 15 12 / 0) 70%),
+      linear-gradient(to bottom, rgb(10 15 12 / 0.45) 0%, rgb(10 15 12 / 0) 24%);
+  }
+  .hero__inner {
+    position: relative;
+    z-index: 4;
+    width: min(100% - 2 * var(--gutter), var(--max));
+    padding-top: calc(var(--header-h) + 3rem);
+    padding-bottom: clamp(2rem, 5vw, 4rem);
+  }
+  .hero__place {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.5rem;
+    margin-bottom: clamp(1.25rem, 3vw, 2.5rem);
+    color: rgb(245 240 230 / 0.82);
+  }
+  .hero__place span + span::before {
+    content: '';
+    display: inline-block;
+    width: 2rem;
+    height: 1px;
+    margin-right: 1.5rem;
+    vertical-align: middle;
+    background: currentColor;
+    opacity: 0.6;
+  }
+  .hero__title {
+    max-width: 11ch;
+  }
+  .hero__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem 4rem;
+    margin-top: clamp(2rem, 4.5vw, 4rem);
+    padding-top: clamp(1.25rem, 2.5vw, 2rem);
+    border-top: 1px solid rgb(245 240 230 / 0.28);
+  }
+  .hero__text {
+    max-width: 31rem;
+    color: rgb(245 240 230 / 0.92);
+  }
+  .hero__cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.75rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgb(245 240 230 / 0.85);
+  }
+  .hero__cue:hover {
+    color: var(--ivory-50);
+  }
+  /* A ring that swells and settles at the pace of a slow breath */
+  .hero__breath {
+    position: relative;
+    width: 2.4rem;
+    height: 2.4rem;
+    border: 1px solid rgb(245 240 230 / 0.45);
+    border-radius: 50%;
+  }
+  .hero__breath::before {
+    content: '';
+    position: absolute;
+    inset: 0.3rem;
+    border-radius: 50%;
+    background: rgb(245 240 230 / 0.85);
+    transform: scale(0.55);
+    opacity: 0.6;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__breath::before {
+      animation: breathe 11s var(--ease-calm) infinite;
+    }
+  }
+</style>

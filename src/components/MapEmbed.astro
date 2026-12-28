@@ -1,0 +1,102 @@
+---
+/**
+ * Location map (OpenStreetMap's supported embed). The map is only requested
+ * when the visitor asks for it. View and marker: `site.map` in data/site.ts.
+ */
+import { site } from '../data/site';
+
+const { bbox, marker, label } = site.map;
+const params = new URLSearchParams({ bbox: bbox.join(','), layer: 'mapnik' });
+if (marker) params.set('marker', `${marker.lat},${marker.lon}`);
+const embed = `https://www.openstreetmap.org/export/embed.html?${params}`;
+const centre = { lat: (bbox[1] + bbox[3]) / 2, lon: (bbox[0] + bbox[2]) / 2 };
+const open = marker
+  ? `https://www.openstreetmap.org/?mlat=${marker.lat}&mlon=${marker.lon}#map=12/${marker.lat}/${marker.lon}`
+  : `https://www.openstreetmap.org/#map=11/${centre.lat.toFixed(3)}/${centre.lon.toFixed(3)}`;
+---
+
+<div class="map" data-map={embed} data-title={`Map: ${label}`}>
+  <div class="map__frame" data-map-frame>
+    <div class="map__poster">
+      <svg viewBox="0 0 200 200" aria-hidden="true" class="map__rings">
+        <circle cx="100" cy="100" r="3" fill="currentColor"></circle>
+        <circle cx="100" cy="100" r="26"></circle>
+        <circle cx="100" cy="100" r="56"></circle>
+        <circle cx="100" cy="100" r="92"></circle>
+      </svg>
+      <p class="serif map__place">{label}</p>
+      <button class="btn" type="button">Show the map</button>
+    </div>
+  </div>
+  <p class="small muted map__foot">
+    <span>Map data © OpenStreetMap contributors</span>
+    <a href={open} target="_blank" rel="noopener">Open in OpenStreetMap ↗</a>
+  </p>
+</div>
+
+<style>
+  .map__frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--line);
+  }
+  @media (min-width: 48rem) {
+    .map__frame {
+      aspect-ratio: 16 / 10;
+    }
+  }
+  .map__frame :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    /* Tone the map towards the site's palette */
+    filter: grayscale(0.55) sepia(0.22) contrast(0.95);
+  }
+  .map__poster {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1.25rem;
+    padding: 2rem;
+    text-align: center;
+  }
+  .map__rings {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: min(120%, 44rem);
+    translate: -50% -50%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 0.3;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .map__place {
+    position: relative;
+    font-size: var(--step-2);
+    line-height: 1.2;
+    max-width: 18ch;
+  }
+  .map__poster .btn {
+    position: relative;
+    background: var(--surface);
+  }
+  .map__poster .btn:hover {
+    background: var(--fg);
+  }
+  .map__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.75rem;
+  }
+  .map__foot a:hover {
+    color: var(--accent);
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+import Base from '../layouts/Base.astro';
+import Media from '../components/Media.astro';
+---
+
+<Base title="Page not found" noindex>
+  <section class="lost grain" data-theme="forest">
+    <Media image="notFound" fill drift loading="eager" sizes="100vw" />
+    <div class="lost__shade" aria-hidden="true"></div>
+    <div class="container lost__inner">
+      <p class="label label--plain">404</p>
+      <h1 class="h1">This path <em>ends here.</em></h1>
+      <p class="lede">The page you were looking for is not here. The way back is simple.</p>
+      <p><a class="btn" href="/">Return home</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .lost {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    overflow: hidden;
+    text-align: center;
+    --bg: var(--forest-900);
+  }
+  .lost__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(12 18 14 / 0.55);
+  }
+  .lost__inner {
+    position: relative;
+    z-index: 4;
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    padding-block: 8rem 4rem;
+  }
+  .lost .btn {
+    --btn-fg: var(--ivory-100);
+    margin-top: 0.5rem;
+  }
+  .lost .btn:hover {
+    color: var(--forest-900);
+  }
+</style>

@@ -1,0 +1,152 @@
+---
+/**
+ * Enquiry form. Posts to `site.contact.formEndpoint` (PUBLIC_FORM_ENDPOINT).
+ * Without an endpoint it tells the visitor plainly that it is not connected
+ * rather than pretending to send. Behaviour: scripts/app.ts → initForms.
+ */
+import { site } from '../data/site';
+
+const interests = [
+  'A general question',
+  "Buddha's Airlines",
+  'Therapies',
+  'Yoga',
+  'Art',
+  'Visiting the sanctuary',
+];
+const connected = Boolean(site.contact.formEndpoint);
+---
+
+<form class="form" data-enquiry data-endpoint={site.contact.formEndpoint} novalidate={false}>
+  <div class="form__row">
+    <label class="field">
+      <span class="field__label">Your name</span>
+      <input type="text" name="name" autocomplete="name" required />
+    </label>
+    <label class="field">
+      <span class="field__label">Email</span>
+      <input type="email" name="email" autocomplete="email" inputmode="email" required />
+    </label>
+  </div>
+  <label class="field">
+    <span class="field__label">What would you like to ask about?</span>
+    <select name="interest">
+      {interests.map((label) => <option>{label}</option>)}
+    </select>
+  </label>
+  <label class="field">
+    <span class="field__label">Your message</span>
+    <textarea name="message" rows="5" required></textarea>
+  </label>
+  <!-- Honeypot: hidden from people, tempting to bots -->
+  <label class="form__trap" aria-hidden="true">
+    Company
+    <input type="text" name="company" tabindex="-1" autocomplete="off" />
+  </label>
+
+  <div class="form__foot">
+    <button class="btn btn--solid" type="submit">Send message</button>
+    <p class="small muted">We only use your details to reply to you.</p>
+  </div>
+  <p class="form__status" data-form-status role="status" aria-live="polite" hidden></p>
+  {
+    !connected && site.showPlaceholders && (
+      <p class="ph-note">
+        <span class="ph-tag">To be connected</span>
+        <br />
+        The form is ready, but it has no destination yet. Set <code>PUBLIC_FORM_ENDPOINT</code> to
+        start receiving enquiries.
+      </p>
+    )
+  }
+</form>
+
+<style>
+  .form {
+    display: grid;
+    gap: 1.75rem;
+  }
+  .form__row {
+    display: grid;
+    gap: 1.75rem;
+  }
+  @media (min-width: 40rem) {
+    .form__row {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .field {
+    display: grid;
+    gap: 0.35rem;
+  }
+  .field__label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 0.7rem 0;
+    border: 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--fg) 40%, transparent);
+    border-radius: 0;
+    background: transparent;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 300;
+    line-height: 1.4;
+    transition: border-color 0.4s var(--ease-out);
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  .field select {
+    padding-right: 2rem;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231b1a18' stroke-width='1.2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E")
+      right 0.25rem center / 0.75rem no-repeat;
+  }
+  .field textarea {
+    resize: vertical;
+    min-height: 8rem;
+  }
+  .field input:focus-visible,
+  .field select:focus-visible,
+  .field textarea:focus-visible {
+    outline: none;
+    border-bottom-color: var(--accent);
+    box-shadow: 0 1px 0 var(--accent);
+  }
+  .form__trap {
+    position: absolute;
+    left: -100vw;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .form__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+    margin-top: 0.5rem;
+  }
+  .form__status {
+    padding: 1rem 1.25rem;
+    border-left: 2px solid var(--moss-500);
+    background: color-mix(in srgb, var(--moss-500) 12%, transparent);
+  }
+  .form__status[data-state='error'] {
+    border-left-color: var(--terracotta-500);
+    background: color-mix(in srgb, var(--terracotta-500) 12%, transparent);
+  }
+  .form__status[data-state='info'] {
+    border-left-color: var(--sand-300);
+    background: color-mix(in srgb, var(--sand-300) 30%, transparent);
+  }
+  code {
+    font-size: 0.85em;
+  }
+</style>

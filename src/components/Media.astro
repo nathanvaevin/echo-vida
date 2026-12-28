@@ -1,0 +1,85 @@
+---
+/**
+ * One image, rendered responsively.
+ *
+ * `image` is either a key of the registry in data/images.ts (preferred: the
+ * photograph can then be replaced in one place) or an imported image, as used
+ * by content collections.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { images, type ImageEntry, type ImageKey } from '../data/images';
+
+interface Props {
+  image: ImageKey | ImageMetadata;
+  alt?: string;
+  /** CSS aspect-ratio, e.g. "4 / 5". Omit to follow the container. */
+  ratio?: string;
+  sizes?: string;
+  /** "eager" for the first image of a page only. */
+  loading?: 'lazy' | 'eager';
+  /** Cover the nearest positioned ancestor. */
+  fill?: boolean;
+  /** object-position, e.g. "50% 30%". */
+  focus?: string;
+  reveal?: 'mask' | 'fade' | 'up' | false;
+  parallax?: boolean | 'soft';
+  drift?: boolean;
+  /** Turns the image into a living surface (scripts/experience/ripple.ts).
+      A number sets how much mist drifts across it, 0 to 1. */
+  ripple?: boolean | number;
+  delay?: number;
+  class?: string;
+}
+
+const {
+  image,
+  alt,
+  ratio,
+  sizes = '100vw',
+  loading = 'lazy',
+  fill = false,
+  focus,
+  reveal = false,
+  parallax = false,
+  drift = false,
+  ripple = false,
+  delay,
+  class: className,
+} = Astro.props;
+
+const entry: ImageEntry | undefined = typeof image === 'string' ? images[image] : undefined;
+const src = entry ? entry.src : (image as ImageMetadata);
+const altText = alt ?? entry?.alt ?? '';
+const position = focus ?? entry?.focus;
+
+const style = [
+  ratio && `--ratio:${ratio}`,
+  position && `--focus:${position}`,
+  delay && `--d:${delay}ms`,
+]
+  .filter(Boolean)
+  .join(';');
+
+const widths = [480, 800, 1200, 1600, 2000, 2400].filter((w) => w <= src.width);
+if (!widths.length) widths.push(src.width);
+---
+
+<figure
+  class:list={['media', fill && 'media--fill', drift && 'drift', className]}
+  style={style || undefined}
+  data-reveal={reveal || undefined}
+  data-parallax={parallax === true ? '' : parallax || undefined}
+  data-ripple={ripple === true ? '0.3' : ripple === false ? undefined : String(ripple)}
+>
+  <Image
+    src={src}
+    alt={altText}
+    widths={widths}
+    sizes={sizes}
+    loading={loading}
+    decoding={loading === 'eager' ? 'sync' : 'async'}
+    fetchpriority={loading === 'eager' ? 'high' : undefined}
+    quality={64}
+  />
+</figure>

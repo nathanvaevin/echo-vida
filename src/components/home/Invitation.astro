@@ -1,0 +1,169 @@
+---
+import Media from '../Media.astro';
+
+const fundamentals = [
+  'Nature',
+  'Silence',
+  'The body',
+  'Movement',
+  'Water',
+  'Fire',
+  'Air',
+  'Food',
+  'Connection',
+  'Time',
+];
+---
+
+<section class="section invitation" id="invitation" data-theme="ivory">
+  <div class="container grid">
+    <div class="invitation__text">
+      <p class="label" data-reveal="fade">The invitation</p>
+      <h2 class="h2 invitation__statement" data-split>
+        Life has grown complicated. <em>What sustains us has not.</em>
+      </h2>
+    </div>
+
+    <div class="invitation__media">
+      <Media
+        image="invitation"
+        ratio="4 / 5"
+        reveal="mask"
+        parallax="soft"
+        sizes="(min-width: 60rem) 36vw, 100vw"
+      />
+    </div>
+
+    <!-- Comes into focus word by word as the visitor reads down the page -->
+    <p class="invitation__read serif" data-scrub>
+      We look further and further outside ourselves for answers, while drifting away from the things
+      that keep us well: <em>a forest, a fire, cold water, a shared meal, a quiet morning.</em>
+    </p>
+    <p class="invitation__body" data-reveal>
+      Echo Vida is an invitation to step out of the noise for a while. Not to leave modern life
+      behind, but to return to it with a healthier relationship to yourself, to other people and to
+      the world around you.
+    </p>
+  </div>
+
+  <!-- The fundamentals, travelling with the scroll -->
+  <div class="marquee" data-marquee>
+    <div class="marquee__track" data-marquee-track>
+      {
+        [0, 1].map((copy) => (
+          <ul class="plain-list" aria-label={copy === 0 ? 'What Echo Vida returns to' : undefined} aria-hidden={copy === 1 ? 'true' : undefined}>
+            {fundamentals.map((word, i) => <li class:list={[i % 2 === 1 && 'is-alt']}>{word}</li>)}
+          </ul>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<style>
+  .invitation {
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+  .invitation__text,
+  .invitation__media,
+  .invitation__read,
+  .invitation__body {
+    grid-column: 1 / -1;
+  }
+  .invitation__statement {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    font-size: clamp(2.1rem, 1.3rem + 3.6vw, 4.6rem);
+    line-height: 1.04;
+    max-width: 15ch;
+  }
+  .invitation__read {
+    margin-top: clamp(4rem, 10vw, 9rem);
+    font-size: clamp(1.7rem, 1.05rem + 2.9vw, 3.9rem);
+    font-weight: 300;
+    line-height: 1.16;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .invitation__read em {
+    color: var(--accent);
+  }
+  .invitation__body {
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+    max-width: 31rem;
+    color: var(--muted);
+    font-size: clamp(1.05rem, 1rem + 0.25vw, 1.1875rem);
+  }
+  .invitation__media {
+    margin-top: 3rem;
+  }
+
+  /* Marquee: wraps to plain lines until the script sets it running */
+  .marquee {
+    margin-top: clamp(4rem, 9vw, 8rem);
+    padding-block: clamp(1.5rem, 3vw, 2.75rem);
+    border-block: 1px solid var(--line);
+  }
+  .marquee__track ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2em 0;
+    padding-inline: var(--gutter);
+    font-family: var(--font-serif);
+    font-size: clamp(2.4rem, 1.2rem + 6vw, 7rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+  .marquee__track ul + ul {
+    display: none;
+  }
+  .marquee__track li {
+    display: flex;
+    align-items: center;
+    white-space: nowrap;
+  }
+  .marquee__track li.is-alt {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .marquee__track li::after {
+    content: '';
+    width: 0.16em;
+    height: 0.16em;
+    margin-inline: 0.45em;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.45;
+  }
+  .marquee.is-running {
+    overflow: hidden;
+  }
+  .marquee.is-running .marquee__track {
+    display: flex;
+    width: max-content;
+    will-change: transform;
+  }
+  .marquee.is-running .marquee__track ul {
+    flex-wrap: nowrap;
+    padding-inline: 0;
+  }
+  .marquee.is-running .marquee__track ul + ul {
+    display: flex;
+  }
+  @media (min-width: 60rem) {
+    .invitation__text {
+      grid-column: 1 / span 7;
+    }
+    .invitation__media {
+      grid-column: 9 / span 4;
+      margin-top: 6rem;
+    }
+    .invitation__read {
+      grid-column: 1 / span 11;
+    }
+    .invitation__body {
+      grid-column: 7 / span 5;
+    }
+  }
+</style>

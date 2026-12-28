@@ -1,0 +1,73 @@
+---
+/**
+ * Credits for the temporary photography. Generated from
+ * src/assets/images/placeholders/credits.json. Remove an entry when its
+ * photograph is replaced; remove this page once none are left.
+ */
+import Base from '../layouts/Base.astro';
+import credits from '../assets/images/placeholders/credits.json';
+import { site } from '../data/site';
+---
+
+<Base title="Image credits" headerTone="dark" noindex>
+  <section class="credits" data-theme="ivory">
+    <div class="container container--narrow">
+      <p class="label">Image credits</p>
+      <h1 class="h1">Temporary <em>photography.</em></h1>
+      <p class="lede muted">
+        The photographs currently on this website are placeholders. They show the landscapes of
+        southern Chile and elsewhere, not {site.sanctuary.name} itself, and will be replaced by
+        photographs of the sanctuary. They are used under open licences, with thanks to their
+        authors. Images are cropped and colour-graded.
+      </p>
+      <ul class="plain-list">
+        {
+          credits.map((c) => (
+            <li>
+              <a href={c.source} target="_blank" rel="noopener">{c.title}</a>
+              <span class="muted">
+                {c.author} · {c.licenseUrl ? <a href={c.licenseUrl} target="_blank" rel="noopener license">{c.license}</a> : c.license}
+              </span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .credits {
+    padding-top: calc(var(--header-h) + clamp(2.5rem, 7vw, 6rem));
+    padding-bottom: var(--section);
+  }
+  .credits .h1 {
+    margin-block: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .credits .lede {
+    max-width: 40rem;
+  }
+  ul {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    border-top: 1px solid var(--line);
+  }
+  li {
+    display: grid;
+    gap: 0.15rem;
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9375rem;
+  }
+  li a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    overflow-wrap: anywhere;
+  }
+  li a:hover {
+    color: var(--accent);
+  }
+  li span {
+    font-size: var(--step--1);
+  }
+</style>

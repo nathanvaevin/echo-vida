@@ -1,0 +1,78 @@
+---
+/**
+ * The last section of a page: one image, one sentence, one unhurried
+ * invitation to get in touch.
+ */
+import Media from './Media.astro';
+import type { ImageKey } from '../data/images';
+
+interface Props {
+  image?: ImageKey;
+  label?: string;
+  text?: string;
+  cta?: string;
+  href?: string;
+}
+const {
+  image = 'closing',
+  label = 'An invitation',
+  text = 'There is nothing to prepare and nothing to prove. Write to us, and we will tell you more about the place and how to reach it.',
+  cta = 'Begin a conversation',
+  href = '/contact/',
+} = Astro.props;
+---
+
+<section class="closing grain" data-theme="forest">
+  <Media image={image} fill parallax ripple={0.14} sizes="(orientation: portrait) 170vw, 100vw" />
+  <div class="closing__shade" aria-hidden="true"></div>
+  <div class="closing__inner container">
+    <p class="label label--plain" data-reveal="fade">{label}</p>
+    <h2 class="h1 closing__title" data-split><slot>When you are ready, <em>come and see.</em></slot></h2>
+    <p class="lede closing__text" data-reveal style="--d:250ms">{text}</p>
+    <p data-reveal style="--d:400ms"><a class="btn" href={href}>{cta}</a></p>
+  </div>
+</section>
+
+<style>
+  .closing {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: min(100svh, 62rem);
+    overflow: hidden;
+    text-align: center;
+    --bg: var(--forest-900);
+  }
+  .closing__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(ellipse at center, rgb(12 18 14 / 0.62) 0%, rgb(12 18 14 / 0.42) 55%, rgb(12 18 14 / 0.6) 100%);
+  }
+  .closing__inner {
+    position: relative;
+    z-index: 4;
+    display: grid;
+    justify-items: center;
+    gap: clamp(1.25rem, 2.4vw, 2rem);
+    padding-block: 6rem;
+  }
+  .closing .label {
+    color: rgb(245 240 230 / 0.8);
+  }
+  .closing__title {
+    max-width: 14ch;
+  }
+  .closing__text {
+    max-width: 34rem;
+    color: rgb(245 240 230 / 0.9);
+  }
+  .closing .btn {
+    margin-top: 0.75rem;
+    --btn-fg: var(--ivory-100);
+  }
+  .closing .btn:hover,
+  .closing .btn:focus-visible {
+    color: var(--forest-900);
+  }
+</style>

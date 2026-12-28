@@ -1,0 +1,240 @@
+---
+/**
+ * Art: an editorial gallery. Works come from src/content/art.
+ * An entry without an image is shown as an empty frame — generated or stock
+ * imagery is never used in place of real artwork.
+ */
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Closing from '../components/Closing.astro';
+import Media from '../components/Media.astro';
+import { getOrdered } from '../lib/content';
+
+const works = await getOrdered('art');
+const ratios = { portrait: '4 / 5', landscape: '3 / 2', square: '1 / 1' } as const;
+const items = await Promise.all(
+  works.map(async (entry) => {
+    const d = entry.data;
+    const large = d.image ? (await getImage({ src: d.image, width: 2000, quality: 80 })).src : undefined;
+    const credit = [d.artist, d.medium, d.year].filter(Boolean).join(' · ');
+    return { entry, d, large, credit };
+  }),
+);
+---
+
+<Base
+  title="Art"
+  description="Art at Echo Vida: another expression of human experience, creativity and transformation."
+  image="heroArt"
+>
+  <PageHero
+    image="heroArt"
+    label="Art"
+    intro="One more expression of what it is to be human: attention, creativity and transformation, given form."
+  >
+    Another way <em>of seeing.</em>
+  </PageHero>
+
+  <section class="section" data-theme="ivory">
+    <div class="container grid note">
+      <p class="label note__label" data-reveal="fade">Why art belongs here</p>
+      <p class="h2 note__statement" data-split>
+        To make something by hand is to slow down long enough <em>to really look.</em>
+      </p>
+      <p class="muted note__text" data-reveal>
+        Like walking, breathing or sitting by a fire, making and looking at art are ways of being
+        present. This is where that part of Echo Vida is shown.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--flush-top" data-theme="ivory">
+    <div class="container">
+      {
+        items.length === 0 ? (
+          <p class="lede muted" data-reveal>The first works will be shown here soon.</p>
+        ) : (
+          <ul class="gallery plain-list">
+            {items.map(({ d, large, credit }, i) => (
+              <li class:list={['work', `work--${d.format}`]} data-reveal style={`--d:${(i % 3) * 100}ms`}>
+                {d.image ? (
+                  <button
+                    type="button"
+                    class="work__open"
+                    data-lightbox-src={large}
+                    data-cursor-label="View"
+                    data-lightbox-alt={d.imageAlt ?? d.title}
+                    data-lightbox-caption={[d.title, credit].filter(Boolean).join(' — ')}
+                    aria-label={`View larger: ${d.title}`}
+                  >
+                    <Media image={d.image} alt={d.imageAlt ?? d.title} sizes="(min-width: 60rem) 40vw, 100vw" />
+                  </button>
+                ) : (
+                  <div class="work__frame" style={`--ratio:${ratios[d.format]}`}>
+                    <div class="work__mat">
+                      <span class="ph-tag">Artwork to be supplied</span>
+                    </div>
+                  </div>
+                )}
+                <p class="work__caption">
+                  <span class="serif work__title">{d.title}</span>
+                  {credit && <span class="muted">{credit}</span>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </section>
+
+  <dialog class="lightbox" data-lightbox aria-label="Artwork">
+    <button type="button" class="lightbox__close caps" data-lightbox-close>Close</button>
+    <figure>
+      <img src="" alt="" />
+      <figcaption data-lightbox-caption></figcaption>
+    </figure>
+  </dialog>
+
+  <Closing image="closingArt" label="Art" cta="Get in touch">
+    Made slowly, <em>shown simply.</em>
+  </Closing>
+</Base>
+
+<style>
+  .note__label,
+  .note__statement,
+  .note__text {
+    grid-column: 1 / -1;
+  }
+  .note__statement {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    font-size: clamp(2rem, 1.3rem + 3.2vw, 4.2rem);
+    line-height: 1.06;
+    max-width: 18ch;
+  }
+  .note__text {
+    margin-top: clamp(1.75rem, 3.5vw, 3rem);
+    max-width: 32rem;
+    font-size: clamp(1.05rem, 1rem + 0.25vw, 1.1875rem);
+  }
+  @media (min-width: 60rem) {
+    .note__statement {
+      grid-column: 1 / span 10;
+    }
+    .note__text {
+      grid-column: 7 / span 5;
+    }
+  }
+
+  /* An uneven hang, like works on a wall: columns of unequal height that
+     accept any number of works in any mix of formats. */
+  .gallery {
+    columns: 2;
+    column-gap: clamp(1rem, 3vw, 3.5rem);
+  }
+  .work {
+    break-inside: avoid;
+    margin-bottom: clamp(2rem, 5vw, 5rem);
+  }
+  @media (min-width: 60rem) {
+    .gallery {
+      columns: 3;
+    }
+    .work:nth-child(3n + 2) {
+      padding-top: clamp(2rem, 6vw, 6rem);
+    }
+  }
+  .work__open {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+  }
+  .work__frame {
+    aspect-ratio: var(--ratio);
+    padding: clamp(1rem, 2.4vw, 2.25rem);
+    background: var(--ivory-50);
+    box-shadow:
+      inset 0 0 0 1px var(--line),
+      0 2rem 3rem -2rem rgb(27 26 24 / 0.25);
+  }
+  .work__mat {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    padding: 1rem;
+    text-align: center;
+    background: repeating-linear-gradient(135deg, var(--sand-200) 0 1px, transparent 1px 9px), #ece4d3;
+    color: var(--muted);
+  }
+  .work__mat .ph-tag {
+    white-space: normal;
+    line-height: 1.4;
+    background: var(--ivory-50);
+  }
+  /* On a phone the frames are too narrow for a pill: stack the marker above the words. */
+  @media (max-width: 40rem) {
+    .work__mat {
+      padding: 0.5rem;
+    }
+    .work__mat .ph-tag {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-size: 0.625rem;
+    }
+  }
+  .work__caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.9rem;
+    font-size: var(--step--1);
+  }
+  .work__title {
+    font-size: 1.0625rem;
+    font-style: italic;
+  }
+
+  .lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    border: 0;
+    background: rgb(17 26 20 / 0.96);
+    color: var(--ivory-100);
+  }
+  .lightbox::backdrop {
+    background: rgb(17 26 20 / 0.6);
+  }
+  .lightbox figure {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 1rem;
+    height: 100%;
+    justify-items: center;
+  }
+  .lightbox img {
+    min-height: 0;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .lightbox figcaption {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+  .lightbox__close {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+</style>

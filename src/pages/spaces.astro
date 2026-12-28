@@ -1,0 +1,265 @@
+---
+/**
+ * Spaces: a walk through the physical environment of Amrita Zen.
+ * Each space is a file in src/content/spaces, tagged with one of the five
+ * dimensions. Spaces with `confirmed: false` appear as "to be confirmed".
+ */
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Closing from '../components/Closing.astro';
+import Media from '../components/Media.astro';
+import DimensionGlyph from '../components/DimensionGlyph.astro';
+import { getOrdered } from '../lib/content';
+import { dimensionById } from '../data/dimensions';
+import { site } from '../data/site';
+
+const spaces = await getOrdered('spaces');
+const rendered = await Promise.all(
+  spaces.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
+// Three alternating compositions give the walk its rhythm.
+const layouts = ['wide', 'left', 'right'] as const;
+---
+
+<Base
+  title="Spaces"
+  description="The physical environment of Amrita Zen in Rupanco, Chile: the landscape, natural heated pools, cold mountain-water pools, the lake and the fire."
+  image="heroSpaces"
+>
+  <PageHero
+    image="heroSpaces"
+    height="full"
+    label={`Spaces · ${site.sanctuary.name}`}
+    intro="Rupanco, in the south of Chile. Here, nature is not the backdrop to the experience. It is the experience."
+  >
+    A place <em>to arrive.</em>
+  </PageHero>
+
+  <nav class="index" aria-label="Spaces" data-theme="ivory">
+    <div class="container">
+      <ol class="index__list plain-list">
+        {
+          spaces.map((s, i) => (
+            <li>
+              <a href={`#${s.id}`}>
+                <span class="index__n">{String(i + 1).padStart(2, '0')}</span>
+                <span>{s.data.title}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </nav>
+
+  <div data-theme="ivory" class="walk">
+    {
+      rendered.map(({ entry, Content }, i) => {
+        const d = entry.data;
+        const dim = dimensionById[d.dimension];
+        const layout = d.image ? layouts[i % layouts.length] : 'text';
+        return (
+          <section class:list={['space', `space--${layout}`]} id={entry.id}>
+            {d.image && (
+              <div class="space__media">
+                <Media
+                  image={d.image}
+                  alt={d.imageAlt ?? ''}
+                  ratio={layout === 'wide' ? '21 / 9' : '4 / 5'}
+                  reveal="mask"
+                  parallax={layout === 'wide' ? true : 'soft'}
+                  sizes={layout === 'wide' ? '100vw' : '(min-width: 60rem) 46vw, 100vw'}
+                />
+              </div>
+            )}
+            <div class="space__text">
+              <p class="space__meta" data-reveal="fade">
+                <span class="space__n">{String(i + 1).padStart(2, '0')}</span>
+                <span class="space__dim">
+                  <DimensionGlyph id={dim.id} size="1.25rem" />
+                  {dim.name}
+                </span>
+              </p>
+              <h2 class="h1 space__title" data-split>{d.title}</h2>
+              {d.confirmed ? (
+                <>
+                  {d.summary && <p class="lede" data-reveal>{d.summary}</p>}
+                  <div class="prose space__body" data-reveal style="--d:120ms">
+                    <Content />
+                  </div>
+                </>
+              ) : (
+                <div class="ph-note" data-reveal>
+                  <span class="ph-tag">To be confirmed</span>
+                  <Content />
+                </div>
+              )}
+            </div>
+          </section>
+        );
+      })
+    }
+
+    {
+      site.showPlaceholders && (
+        <div class="container">
+          <p class="caption walk__note">
+            <span class="ph-tag">Placeholder photography</span> These images show the landscapes of
+            southern Chile, not {site.sanctuary.name} itself. They will be replaced by photographs
+            of the sanctuary.
+          </p>
+        </div>
+      )
+    }
+  </div>
+
+  <Closing image="closingSpaces" label="The sanctuary" cta="Ask about visiting">
+    Come and <em>stand in it.</em>
+  </Closing>
+</Base>
+
+<style>
+  .index {
+    border-bottom: 1px solid var(--line);
+  }
+  .index__list {
+    display: flex;
+    gap: 0.25rem clamp(1.25rem, 3vw, 2.75rem);
+    overflow-x: auto;
+    padding-block: 1.1rem;
+    scrollbar-width: none;
+  }
+  .index__list::-webkit-scrollbar {
+    display: none;
+  }
+  .index a {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    align-items: center;
+    white-space: nowrap;
+    font-size: 0.8125rem;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    transition: color 0.4s var(--ease-out);
+  }
+  .index a:hover,
+  .index a:focus-visible {
+    color: var(--fg);
+  }
+  .index__n {
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+
+  .walk {
+    padding-block: var(--section);
+    display: grid;
+    gap: var(--section);
+  }
+  .space {
+    display: grid;
+    gap: clamp(2rem, 5vw, 4rem);
+    width: min(100% - 2 * var(--gutter), var(--max));
+    margin-inline: auto;
+  }
+  .space--wide {
+    width: 100%;
+  }
+  .space--wide .space__media :global(.media) {
+    border-radius: 0;
+    min-height: 18rem;
+    max-height: 84svh;
+    width: 100%;
+  }
+  .space--wide .space__text {
+    width: min(100% - 2 * var(--gutter), var(--max));
+    margin-inline: auto;
+  }
+  .space__text {
+    display: grid;
+    gap: 1.5rem;
+    align-content: center;
+  }
+  .space__meta {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .space__n {
+    color: var(--accent);
+  }
+  .space__dim {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .space__title {
+    max-width: 12ch;
+  }
+  .space__text .lede {
+    max-width: 30rem;
+  }
+  .space__body {
+    max-width: 32rem;
+    font-size: 1.0625rem;
+    color: var(--muted);
+  }
+  .space__text .ph-note {
+    max-width: 32rem;
+  }
+  .walk__note .ph-tag {
+    margin-right: 0.5rem;
+  }
+
+  @media (min-width: 60rem) {
+    .space--wide .space__text {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: clamp(1rem, 2.4vw, 2.5rem);
+    }
+    .space--wide .space__meta,
+    .space--wide .space__title {
+      grid-column: 1 / span 6;
+    }
+    .space--wide .space__text > :global(.lede) {
+      grid-column: 8 / span 5;
+      grid-row: 1 / span 2;
+      align-self: end;
+    }
+    .space--wide .space__body {
+      grid-column: 8 / span 5;
+    }
+    .space--left,
+    .space--right,
+    .space--text {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: clamp(1rem, 2.4vw, 2.5rem);
+      align-items: center;
+    }
+    .space--left .space__media {
+      grid-column: 1 / span 6;
+    }
+    .space--left .space__text {
+      grid-column: 8 / span 5;
+    }
+    .space--right .space__media {
+      grid-column: 7 / span 6;
+      grid-row: 1;
+    }
+    .space--right .space__text {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+    }
+    .space--text .space__text {
+      grid-column: 4 / span 6;
+    }
+  }
+</style>

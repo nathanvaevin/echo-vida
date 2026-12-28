@@ -1,0 +1,346 @@
+---
+/**
+ * Buddha's Airlines: the name for every programme and journey.
+ * Programmes come from src/content/programmes — one file per journey.
+ * Nothing about a programme is shown unless it has been supplied.
+ */
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Closing from '../components/Closing.astro';
+import Media from '../components/Media.astro';
+import { getOrdered } from '../lib/content';
+import { site } from '../data/site';
+
+const programmes = await getOrdered('programmes');
+const rendered = await Promise.all(
+  programmes.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+);
+
+const briefing = [
+  { title: 'Travel light', text: 'Leave behind what you can. Most of it will still be there when you return.' },
+  { title: 'No experience required', text: 'You do not need to have meditated, practised yoga or been on a retreat before.' },
+  { title: 'Arrive as you are', text: 'There is nothing to achieve here, and no one else you need to become.' },
+];
+---
+
+<Base
+  title="Buddha's Airlines"
+  description="Different journeys. One destination: yourself. Buddha's Airlines is the name for every programme and journey offered through Echo Vida."
+  image="heroAirlines"
+>
+  <PageHero
+    image="heroAirlines"
+    label="Buddha's Airlines · Programmes"
+    intro="Every programme and journey offered through Echo Vida flies under one name."
+  >
+    Different journeys. One destination: <em>yourself.</em>
+  </PageHero>
+
+  <section class="section" data-theme="ivory">
+    <div class="container grid why">
+      <div class="why__head">
+        <p class="label" data-reveal="fade">The idea</p>
+        <h2 class="h2" data-split>Why an <em>airline?</em></h2>
+      </div>
+      <div class="why__text stack">
+        <p class="lede" data-reveal>
+          Because a real journey changes where you stand. The name is offered with a smile; the
+          invitation behind it is sincere.
+        </p>
+        <p class="muted" data-reveal style="--d:100ms">
+          Buddha's Airlines gathers all of Echo Vida's programmes: different routes and different
+          lengths of stay, each one an opportunity to reconnect with yourself, with nature and with
+          the experience of being human. The destination never changes. Only the way there does.
+        </p>
+      </div>
+
+      <ol class="briefing plain-list">
+        {
+          briefing.map((item, i) => (
+            <li data-reveal style={`--d:${i * 110}ms`}>
+              <span class="briefing__n">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="h3">{item.title}</h3>
+              <p class="muted">{item.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section board" data-theme="charcoal" id="departures">
+    <div class="container">
+      <header class="board__head">
+        <div>
+          <p class="label" data-reveal="fade">Departures</p>
+          <h2 class="h1" data-split>The <em>journeys.</em></h2>
+        </div>
+        <p class="board__gate caps" data-reveal="fade">
+          Gate · {site.sanctuary.place}, {site.sanctuary.country}
+        </p>
+      </header>
+
+      <div class="board__table" data-reveal>
+        <div class="board__row board__row--head" aria-hidden="true">
+          <span>Flight</span>
+          <span>Journey</span>
+          <span class="board__when">Departs</span>
+          <span></span>
+        </div>
+        {
+          rendered.length === 0 && (
+            <div class="board__empty">
+              <p class="h3 serif">Departures to be announced.</p>
+              <p class="muted">
+                The first journeys are being prepared. Write to us and we will let you know when
+                they open.
+              </p>
+            </div>
+          )
+        }
+        {
+          rendered.map(({ entry, Content }, i) => {
+            const d = entry.data;
+            const facts = [
+              ['Dates', d.dates],
+              ['Duration', d.duration],
+              ['Guided by', d.guidedBy],
+              ['Price', d.price],
+            ].filter(([, value]) => value);
+            return (
+              <details class="board__item" name="journey">
+                <summary class="board__row">
+                  <span class="board__flight" data-flap>BA {String(i + 1).padStart(2, '0')}</span>
+                  <span class="board__title serif">
+                    {d.title}
+                    {d.placeholder && <span class="ph-tag">Sample</span>}
+                  </span>
+                  <span class="board__when">{d.dates ?? 'To be announced'}</span>
+                  <span class="board__toggle" aria-hidden="true" />
+                </summary>
+                <div class="board__detail">
+                  {d.image && (
+                    <Media image={d.image} alt={d.imageAlt ?? ''} ratio="3 / 2" sizes="(min-width: 60rem) 34vw, 100vw" />
+                  )}
+                  <div class="board__copy">
+                    {d.summary && <p class="lede">{d.summary}</p>}
+                    <div class="prose">
+                      <Content />
+                    </div>
+                    {facts.length > 0 && (
+                      <dl class="board__facts">
+                        {facts.map(([term, value]) => (
+                          <div>
+                            <dt>{term}</dt>
+                            <dd>{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    <p>
+                      <a class="link" href="/contact/">Ask about this journey</a>
+                    </p>
+                  </div>
+                </div>
+              </details>
+            );
+          })
+        }
+      </div>
+    </div>
+  </section>
+
+  <Closing image="closingAirlines" label="Boarding" cta="Ask about a journey">
+    Your seat is <em>by the fire.</em>
+  </Closing>
+</Base>
+
+<style>
+  .why__head,
+  .why__text,
+  .briefing {
+    grid-column: 1 / -1;
+  }
+  .why__head .h2 {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .why__text {
+    margin-top: 1.75rem;
+    max-width: 36rem;
+  }
+  .briefing {
+    display: grid;
+    gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
+    margin-top: clamp(3.5rem, 8vw, 7rem);
+    padding-top: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--line);
+  }
+  .briefing__n {
+    display: block;
+    margin-bottom: 1rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+  }
+  .briefing p {
+    margin-top: 0.75rem;
+    max-width: 22rem;
+  }
+  @media (min-width: 60rem) {
+    .why__head {
+      grid-column: 1 / span 5;
+    }
+    .why__text {
+      grid-column: 7 / span 6;
+      margin-top: 0;
+    }
+    .briefing {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  /* Departures board */
+  .board__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1.5rem 3rem;
+  }
+  .board__head .h1 {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .board__gate {
+    color: var(--muted);
+  }
+  .board__table {
+    margin-top: clamp(2.5rem, 5vw, 4.5rem);
+    border-top: 1px solid var(--line);
+  }
+  .board__row {
+    display: grid;
+    grid-template-columns: 4.5rem 1fr 2rem;
+    align-items: center;
+    gap: 1rem;
+    padding-block: clamp(1.1rem, 2vw, 1.75rem);
+  }
+  .board__when {
+    display: none;
+    color: var(--muted);
+  }
+  .board__row--head {
+    padding-block: 0.9rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .board__item {
+    border-bottom: 1px solid var(--line);
+  }
+  .board__item summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .board__item summary::-webkit-details-marker {
+    display: none;
+  }
+  .board__flight {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .board__title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2.6rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    transition: transform 0.7s var(--ease-out);
+  }
+  .board__item summary:hover .board__title {
+    transform: translateX(0.4rem);
+  }
+  .board__toggle {
+    position: relative;
+    width: 1.1rem;
+    height: 1.1rem;
+    justify-self: end;
+  }
+  .board__toggle::before,
+  .board__toggle::after {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 1px;
+    background: currentColor;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .board__toggle::after {
+    transform: rotate(90deg);
+  }
+  .board__item[open] .board__toggle::after {
+    transform: rotate(0deg);
+  }
+  .board__detail {
+    display: grid;
+    gap: 2rem clamp(1.5rem, 4vw, 4rem);
+    padding-block: 0.5rem clamp(2rem, 4vw, 3.5rem);
+  }
+  .board__copy {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 40rem;
+  }
+  .board__copy .prose {
+    font-size: 1rem;
+    color: var(--muted);
+  }
+  .board__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 1.25rem;
+    margin: 0;
+    padding-block: 1.25rem;
+    border-block: 1px solid var(--line);
+  }
+  .board__facts dt {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .board__facts dd {
+    margin-top: 0.25rem;
+  }
+  .board__empty {
+    display: grid;
+    gap: 0.75rem;
+    padding-block: clamp(2.5rem, 6vw, 5rem);
+    border-bottom: 1px solid var(--line);
+    max-width: 36rem;
+  }
+  @media (min-width: 48rem) {
+    .board__row {
+      grid-template-columns: 6rem 1fr 14rem 2rem;
+    }
+    .board__when {
+      display: block;
+    }
+    .board__detail {
+      padding-left: 7rem;
+    }
+    .board__detail:has(.media) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    }
+  }
+</style>
