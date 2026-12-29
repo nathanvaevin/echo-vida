@@ -1,0 +1,164 @@
+---
+/**
+ * Opening of the Therapies page: a full-screen picture, or a silent film when
+ * one is set in data/therapies.ts, with the title and a short invitation.
+ *
+ * It follows the same contract as PageHero (the `phero` hooks let the shared
+ * scroll scene carry the words away while the picture stays), and adds what
+ * PageHero does not have: the optional film and a cue towards the practices.
+ */
+import { getImage } from 'astro:assets';
+import Media from '../Media.astro';
+import { images } from '../../data/images';
+import { therapiesPage } from '../../data/therapies';
+
+const { label, title, intro, image, video, cue } = therapiesPage.opening;
+const poster = video ? await getImage({ src: images[image].src, width: 1600, format: 'jpg', quality: 70 }) : undefined;
+---
+
+<section class="phero opening grain" data-theme="forest">
+  {
+    video ? (
+      <figure class="media media--fill opening__film">
+        <video
+          src={video}
+          poster={poster?.src}
+          muted
+          loop
+          playsinline
+          preload="metadata"
+          aria-label={images[image].alt}
+          data-opening-film
+        />
+      </figure>
+    ) : (
+      <Media image={image} fill drift ripple={0.2} loading="eager" sizes="(orientation: portrait) 170vw, 100vw" />
+    )
+  }
+  <div class="opening__shade" aria-hidden="true"></div>
+  <div class="phero__inner opening__inner container">
+    <p class="label" data-reveal="fade">{label}</p>
+    <div class="opening__row">
+      <h1 class="h1 opening__title" data-split>{title.lead}<br /><em>{title.accent}</em></h1>
+      <p class="lede opening__intro" data-reveal style="--d:450ms">{intro}</p>
+    </div>
+    <p class="opening__cue" data-reveal="fade" style="--d:900ms">
+      <a href="#practices"><span>{cue}</span><i aria-hidden="true"></i></a>
+    </p>
+  </div>
+</section>
+
+<script>
+  // The film plays only when motion is welcome; otherwise its poster stays.
+  document.addEventListener('astro:page-load', () => {
+    const film = document.querySelector<HTMLVideoElement>('[data-opening-film]');
+    if (!film || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    film.play().catch(() => {
+      /* autoplay refused: the poster remains */
+    });
+  });
+</script>
+
+<style>
+  .opening {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 100svh;
+    overflow: hidden;
+    --bg: var(--forest-900);
+  }
+  .opening__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(to top, rgb(12 18 14 / 0.9) 0%, rgb(12 18 14 / 0.52) 42%, rgb(12 18 14 / 0) 80%),
+      linear-gradient(to bottom, rgb(12 18 14 / 0.55) 0%, rgb(12 18 14 / 0) 30%);
+  }
+  .opening__inner {
+    position: relative;
+    z-index: 4;
+    padding-top: calc(var(--header-h) + 4rem);
+    padding-bottom: clamp(1.75rem, 3.5vw, 3rem);
+  }
+  .opening .label {
+    color: rgb(245 240 230 / 0.8);
+    margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .opening__row {
+    display: grid;
+    gap: 1.75rem 4rem;
+    align-items: end;
+  }
+  .opening__title {
+    font-size: clamp(2.9rem, 1.5rem + 6.4vw, 7.75rem);
+    line-height: 0.95;
+  }
+  .opening__intro {
+    max-width: 31rem;
+    color: rgb(245 240 230 / 0.88);
+  }
+
+  /* A quiet cue: the line beside it keeps travelling downwards */
+  .opening__cue {
+    margin-top: clamp(2rem, 4.5vw, 4rem);
+    padding-top: 1.1rem;
+    border-top: 1px solid rgb(245 240 230 / 0.22);
+  }
+  .opening__cue a {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    padding-block: 0.4rem;
+    font-size: var(--step--1);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgb(245 240 230 / 0.86);
+    transition: color var(--dur) var(--ease-out);
+  }
+  .opening__cue a:hover,
+  .opening__cue a:focus-visible {
+    color: var(--sand-300);
+  }
+  .opening__cue i {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 2.25rem;
+    overflow: hidden;
+    background: rgb(245 240 230 / 0.25);
+  }
+  .opening__cue i::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: currentColor;
+    transform: translateY(-100%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .opening__cue i::after {
+      animation: cue 2.8s var(--ease-calm) infinite;
+    }
+  }
+  @keyframes cue {
+    0% {
+      transform: translateY(-100%);
+    }
+    55%,
+    100% {
+      transform: translateY(100%);
+    }
+  }
+
+  @media (min-width: 60rem) {
+    .opening__row {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+    .opening__intro {
+      justify-self: end;
+      padding-bottom: 0.7rem;
+    }
+  }
+</style>

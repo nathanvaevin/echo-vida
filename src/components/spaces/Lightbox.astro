@@ -1,0 +1,235 @@
+---
+/**
+ * The large view shared by every gallery on the page. Opening and closing are
+ * handled by the site-wide lightbox (scripts/app.ts → initLightbox); the script
+ * below adds moving between the photographs of one gallery: the two arrows,
+ * the arrow keys and a sideways swipe.
+ */
+---
+
+<dialog class="lightbox" data-lightbox data-lenis-prevent aria-label="Photograph">
+  <button type="button" class="lightbox__close caps" data-lightbox-close>Close</button>
+  <figure>
+    <img src="" alt="" />
+    <figcaption>
+      <span data-lightbox-caption></span>
+      <span class="lightbox__count" data-lightbox-count></span>
+    </figcaption>
+  </figure>
+  <button type="button" class="lightbox__step lightbox__step--prev" data-lightbox-prev aria-label="Previous photograph" hidden></button>
+  <button type="button" class="lightbox__step lightbox__step--next" data-lightbox-next aria-label="Next photograph" hidden></button>
+</dialog>
+
+<style>
+  .lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: clamp(3.75rem, 6vw, 4.5rem) clamp(1rem, 6vw, 5.5rem) clamp(1rem, 3vw, 2rem);
+    border: 0;
+    background: rgb(17 26 20 / 0.97);
+    color: var(--ivory-100);
+    overflow: hidden;
+  }
+  .lightbox::backdrop {
+    background: rgb(17 26 20 / 0.6);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .lightbox[open] {
+      animation: lightbox-in 0.7s var(--ease-out) both;
+    }
+    .lightbox[open] img {
+      animation: lightbox-img 1.1s var(--ease-out) both;
+    }
+  }
+  @keyframes lightbox-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes lightbox-img {
+    from {
+      opacity: 0;
+      transform: scale(0.965);
+    }
+  }
+  .lightbox figure {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 1rem;
+    height: 100%;
+    justify-items: center;
+  }
+  .lightbox img {
+    min-height: 0;
+    max-height: 100%;
+    align-self: center;
+    object-fit: contain;
+    transition: opacity 0.35s linear;
+  }
+  .lightbox img:global(.is-changing) {
+    opacity: 0;
+  }
+  .lightbox figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 0.25rem 1.5rem;
+    min-height: 1.6em;
+    font-family: var(--font-serif);
+    font-style: italic;
+    text-align: center;
+  }
+  .lightbox__count {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-style: normal;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    opacity: 0.7;
+  }
+  .lightbox__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 1.25rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+  .lightbox__step {
+    position: absolute;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-top: -1.5rem;
+    border: 1px solid rgb(245 240 230 / 0.3);
+    border-radius: 50%;
+    background: rgb(17 26 20 / 0.5);
+    transition:
+      background-color var(--dur) var(--ease-out),
+      color var(--dur) var(--ease-out);
+  }
+  .lightbox__step--prev {
+    left: clamp(0.5rem, 1.5vw, 1.5rem);
+  }
+  .lightbox__step--next {
+    right: clamp(0.5rem, 1.5vw, 1.5rem);
+  }
+  .lightbox__step::before {
+    content: '';
+    width: 1.1rem;
+    height: 0.6rem;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h16M12 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h16M12 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  .lightbox__step--prev::before {
+    transform: scaleX(-1);
+  }
+  .lightbox__step:hover,
+  .lightbox__step:focus-visible {
+    background: var(--ivory-100);
+    color: var(--forest-900);
+  }
+</style>
+
+<script>
+  let cleanups: (() => void)[] = [];
+
+  function initLightboxSteps() {
+    const dialog = document.querySelector<HTMLDialogElement>('dialog[data-lightbox]');
+    const prev = dialog?.querySelector<HTMLButtonElement>('[data-lightbox-prev]');
+    const next = dialog?.querySelector<HTMLButtonElement>('[data-lightbox-next]');
+    const img = dialog?.querySelector('img');
+    const caption = dialog?.querySelector<HTMLElement>('[data-lightbox-caption]');
+    const count = dialog?.querySelector<HTMLElement>('[data-lightbox-count]');
+    if (!dialog || !prev || !next || !img || !caption || !count) return;
+
+    let group: HTMLElement[] = [];
+    let index = 0;
+    let timer = 0;
+
+    const label = () => {
+      const many = group.length > 1;
+      prev.hidden = next.hidden = !many;
+      count.textContent = many ? `${index + 1} / ${group.length}` : '';
+    };
+    const fill = () => {
+      const trigger = group[index];
+      img.src = trigger.dataset.lightboxSrc ?? '';
+      img.alt = trigger.dataset.lightboxAlt ?? '';
+      caption.textContent = trigger.dataset.lightboxCaption ?? '';
+      label();
+    };
+    const go = (step: number) => {
+      if (group.length < 2) return;
+      index = (index + step + group.length) % group.length;
+      window.clearTimeout(timer);
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        fill();
+        return;
+      }
+      // The photograph leaves, the next one arrives once it has loaded
+      img.classList.add('is-changing');
+      timer = window.setTimeout(() => {
+        const arrive = () => img.classList.remove('is-changing');
+        img.addEventListener('load', arrive, { once: true });
+        img.addEventListener('error', arrive, { once: true });
+        fill();
+        if (img.complete) arrive();
+      }, 350);
+    };
+
+    for (const trigger of document.querySelectorAll<HTMLElement>('[data-lightbox-src]')) {
+      trigger.addEventListener('click', () => {
+        const gallery = trigger.closest<HTMLElement>('[data-gallery]');
+        group = gallery ? Array.from(gallery.querySelectorAll<HTMLElement>('[data-lightbox-src]')) : [trigger];
+        index = Math.max(0, group.indexOf(trigger));
+        img.classList.remove('is-changing');
+        label();
+      });
+    }
+    prev.addEventListener('click', () => go(-1));
+    next.addEventListener('click', () => go(1));
+    dialog.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') go(-1);
+      if (e.key === 'ArrowRight') go(1);
+    });
+    // A sideways swipe moves between photographs
+    let startX = 0;
+    let startY = 0;
+    dialog.addEventListener(
+      'touchstart',
+      (e) => {
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+      },
+      { passive: true },
+    );
+    dialog.addEventListener(
+      'touchend',
+      (e) => {
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+      },
+      { passive: true },
+    );
+    cleanups.push(() => {
+      window.clearTimeout(timer);
+      if (dialog.open) dialog.close();
+    });
+  }
+
+  document.addEventListener('astro:page-load', initLightboxSteps);
+  document.addEventListener('astro:before-swap', () => {
+    cleanups.forEach((fn) => fn());
+    cleanups = [];
+  });
+</script>

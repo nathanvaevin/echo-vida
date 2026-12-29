@@ -1,0 +1,249 @@
+---
+/**
+ * La Nave, the yoga shala: a few words, one large photograph that opens to
+ * the full width of the page, and a small gallery of four.
+ *
+ * Photographs are set in data/yoga.ts. Until they are supplied, the large
+ * slot is held by a landscape that says what it is, and each gallery slot is
+ * an empty frame naming the photograph it is waiting for. With
+ * `site.showPlaceholders` off, slots without a photograph are left out.
+ */
+import { getImage } from 'astro:assets';
+import Media from '../Media.astro';
+import { site } from '../../data/site';
+import { yoga } from '../../data/yoga';
+
+const { photo, standIn, gallery } = yoga.nave;
+const show = site.showPlaceholders;
+const wide = photo ?? (show ? standIn : null);
+
+const slots = await Promise.all(
+  gallery
+    .filter((slot) => slot.photo || show)
+    .map(async (slot) => ({
+      ...slot,
+      large: slot.photo ? (await getImage({ src: slot.photo.src, width: 2000, quality: 80 })).src : undefined,
+    })),
+);
+---
+
+<section class="nave" data-theme="ivory" id="la-nave">
+  <div class="container grid nave__head">
+    <p class="label nave__label" data-reveal="fade">The yoga shala</p>
+    <h2 class="display nave__name" data-split>La <em>Nave</em></h2>
+    <div class="nave__text">
+      <p class="h3 nave__statement" data-reveal>
+        La Nave is a space dedicated to movement, stillness and connection.
+      </p>
+      <p class="nave__more" data-reveal style="--d:120ms">
+        Surrounded by nature, its spacious interior and panoramic windows create an inspiring
+        environment for yoga, meditation, workshops and group practices.
+      </p>
+    </div>
+  </div>
+
+  {
+    wide && (
+      <div class="nave__wide" data-expand>
+        <Media image={wide.src} alt={wide.alt} focus={wide.focus} sizes="(orientation: portrait) 170vw, 100vw" />
+        {!photo && (
+          <p class="nave__mark">
+            <span class="ph-tag">Placeholder landscape</span>
+            <span>Photograph of La Nave to be supplied</span>
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  {
+    slots.length > 0 && (
+      <div class="container">
+        <ul class="nave__gallery plain-list">
+          {slots.map((slot, i) => (
+            <li class="nslot">
+              {slot.photo ? (
+                <button
+                  type="button"
+                  class="nslot__open"
+                  data-lightbox-src={slot.large}
+                  data-lightbox-alt={slot.photo.alt}
+                  data-lightbox-caption={`La Nave · ${slot.subject}`}
+                  data-cursor-label="View"
+                  aria-label={`View larger: ${slot.subject}`}
+                >
+                  <Media
+                    image={slot.photo.src}
+                    alt={slot.photo.alt}
+                    focus={slot.photo.focus}
+                    ratio="4 / 5"
+                    reveal="mask"
+                    delay={i * 110}
+                    sizes="(min-width: 60rem) 22vw, 46vw"
+                  />
+                </button>
+              ) : (
+                <div class="nslot__frame" data-reveal="fade" style={`--d:${i * 110}ms`}>
+                  <span class="ph-tag">Photograph to be supplied</span>
+                </div>
+              )}
+              <p class="nslot__caption" data-reveal="fade" style={`--d:${i * 110 + 150}ms`}>
+                <span class="nslot__n">{String(i + 1).padStart(2, '0')}</span>
+                <span class="serif">{slot.subject}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .nave {
+    padding-block: var(--section);
+  }
+  .nave__head {
+    row-gap: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  .nave__label,
+  .nave__name,
+  .nave__text {
+    grid-column: 1 / -1;
+  }
+  .nave__name {
+    font-size: clamp(4.25rem, 1.6rem + 13vw, 13.5rem);
+    line-height: 0.86;
+    letter-spacing: -0.045em;
+  }
+  .nave__text {
+    display: grid;
+    gap: 1.25rem;
+    max-width: 34rem;
+  }
+  .nave__more {
+    max-width: 30rem;
+    color: var(--muted);
+  }
+  @media (min-width: 60rem) {
+    .nave__name {
+      grid-column: 1 / span 7;
+      align-self: end;
+    }
+    .nave__text {
+      grid-column: 8 / span 5;
+      align-self: end;
+      padding-bottom: clamp(0.5rem, 1.4vw, 1.5rem);
+    }
+  }
+
+  /* The large photograph: opens from a small window as it is scrolled into view */
+  .nave__wide {
+    position: relative;
+    overflow: hidden;
+    margin-top: clamp(3rem, 7vw, 6.5rem);
+  }
+  .nave__wide :global(.media) {
+    width: 100%;
+    height: clamp(22rem, 92svh, 64rem);
+    border-radius: 0;
+  }
+  .nave__mark {
+    position: absolute;
+    left: var(--gutter);
+    bottom: clamp(1.25rem, 3vw, 2.5rem);
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    max-width: calc(100% - 2 * var(--gutter));
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
+    border-radius: 999px;
+    background: rgb(245 240 230 / 0.94);
+    color: var(--charcoal-900);
+    font-size: var(--step--1);
+    letter-spacing: 0.02em;
+    line-height: 1.3;
+  }
+  /* Too long for one line on a phone: a small card instead of a pill */
+  @media (max-width: 40rem) {
+    .nave__mark {
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 0.6rem 0.85rem 0.65rem 0.6rem;
+      border-radius: 0.9rem;
+    }
+    .nave__mark > span:last-child {
+      padding-left: 0.25rem;
+    }
+  }
+
+  /* Four small photographs, hung at uneven heights */
+  .nave__gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 2.4vw, 2.5rem);
+    margin-top: clamp(3rem, 7vw, 6.5rem);
+  }
+  .nslot:nth-child(even) {
+    margin-top: clamp(2rem, 5vw, 5rem);
+  }
+  .nslot__open {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+  }
+  .nslot__frame {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    padding: 0.75rem;
+    border-radius: var(--radius);
+    background: repeating-linear-gradient(135deg, rgb(27 26 24 / 0.06) 0 1px, transparent 1px 9px), var(--sand-200);
+    color: var(--muted);
+    text-align: center;
+  }
+  .nslot__frame .ph-tag {
+    white-space: normal;
+    line-height: 1.4;
+    background: var(--ivory-100);
+  }
+  .nslot__caption {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.75rem;
+    align-items: baseline;
+    margin-top: 0.9rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--line);
+  }
+  .nslot__n {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--accent);
+  }
+  .nslot__caption .serif {
+    font-size: clamp(1rem, 0.95rem + 0.3vw, 1.2rem);
+    font-style: italic;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  /* On a phone the frames are too narrow for a pill: stack the marker above the words */
+  @media (max-width: 40rem) {
+    .nslot__frame .ph-tag {
+      flex-direction: column;
+      gap: 0.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-size: 0.625rem;
+    }
+  }
+  @media (min-width: 60rem) {
+    .nave__gallery {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

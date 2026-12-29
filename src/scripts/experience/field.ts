@@ -1,10 +1,10 @@
 /**
  * One field of particles, five behaviours.
  *
- * The same points of light fall as rain (water), settle as dust (earth), rise
- * as embers (fire), stream past as wind (air) and finally hold completely
- * still (silence). The position between two dimensions is continuous, so the
- * change follows the visitor's scroll.
+ * The same points of light glint on water, blow past as petals on the wind
+ * (air), rise as embers (fire), settle as dust (earth) and finally hold
+ * completely still (silence). The position between two dimensions is
+ * continuous, so the change follows the visitor's scroll.
  */
 
 type Mode = {
@@ -24,14 +24,14 @@ type Mode = {
 };
 
 const MODES: Mode[] = [
-  // Water: fine rain
-  { vx: -46, vy: 640, wx: 0, wy: 0, trail: 0.05, size: 1, alpha: 0.4, flicker: 0, glow: 0, rgb: [206, 228, 234] },
-  // Earth: dust settling, heavy and slow
-  { vx: 5, vy: 13, wx: 9, wy: 3, trail: 0, size: 2.3, alpha: 0.46, flicker: 0, glow: 0, rgb: [216, 198, 163] },
+  // Water: glints of light on the surface, barely drifting
+  { vx: 7, vy: -5, wx: 10, wy: 6, trail: 0, size: 1.5, alpha: 0.62, flicker: 1, glow: 0.7, rgb: [226, 242, 246] },
+  // Air: petals and seeds carried across the frame on a gust
+  { vx: 470, vy: 26, wx: 30, wy: 120, trail: 0.022, size: 2.3, alpha: 0.72, flicker: 0, glow: 0, rgb: [248, 226, 240] },
   // Fire: embers
   { vx: 8, vy: -120, wx: 60, wy: 20, trail: 0.035, size: 1.9, alpha: 0.95, flicker: 1, glow: 1, rgb: [255, 152, 72] },
-  // Air: wind crossing the frame
-  { vx: 560, vy: -16, wx: 0, wy: 70, trail: 0.1, size: 0.9, alpha: 0.34, flicker: 0, glow: 0, rgb: [242, 242, 236] },
+  // Earth: dust settling, heavy and slow
+  { vx: 5, vy: 13, wx: 9, wy: 3, trail: 0, size: 2.3, alpha: 0.46, flicker: 0, glow: 0, rgb: [216, 198, 163] },
   // Silence: everything stops
   { vx: 0, vy: 0, wx: 0, wy: 0, trail: 0, size: 1.3, alpha: 0.2, flicker: 0, glow: 0, rgb: [245, 240, 230] },
 ];

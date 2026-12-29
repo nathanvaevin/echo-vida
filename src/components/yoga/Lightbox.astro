@@ -1,0 +1,54 @@
+---
+/**
+ * The dialog a photograph opens into. Any button on the page carrying
+ * `data-lightbox-src` opens it (initLightbox in scripts/app.ts).
+ */
+---
+
+<dialog class="lightbox" data-lightbox aria-label="Photograph">
+  <button type="button" class="lightbox__close caps" data-lightbox-close>Close</button>
+  <figure>
+    <img src="" alt="" />
+    <figcaption data-lightbox-caption></figcaption>
+  </figure>
+</dialog>
+
+<style>
+  .lightbox {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: clamp(1rem, 4vw, 3rem);
+    border: 0;
+    background: rgb(17 26 20 / 0.96);
+    color: var(--ivory-100);
+  }
+  .lightbox::backdrop {
+    background: rgb(17 26 20 / 0.6);
+  }
+  .lightbox figure {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 1rem;
+    height: 100%;
+    justify-items: center;
+  }
+  .lightbox img {
+    min-height: 0;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .lightbox figcaption {
+    font-family: var(--font-serif);
+    font-style: italic;
+  }
+  .lightbox__close {
+    position: absolute;
+    top: 1rem;
+    right: 1.25rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+</style>

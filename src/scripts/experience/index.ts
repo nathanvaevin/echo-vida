@@ -2,9 +2,9 @@
  * The experience layer: everything that makes the site feel alive.
  *
  *   - smooth scrolling (Lenis) and scroll-driven scenes (GSAP ScrollTrigger)
- *   - the opening sequence and the curtain between pages
- *   - living images (ripple.ts) and the five-dimension sequence (field.ts)
- *   - a cursor that follows the pointer, the boarding pass, the sun's arc
+ *   - the homepage opening (opening.ts) and the scenes of the homepage (home.ts)
+ *   - the opening sequence of other pages and the curtain between pages
+ *   - living images (ripple.ts), a cursor that follows the pointer
  *
  * All of it is an enhancement. With reduced motion requested, or without
  * JavaScript, none of this runs and every page reads as a plain document.
@@ -13,7 +13,9 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import type { TransitionBeforePreparationEvent } from 'astro:transitions/client';
-import { createField } from './field';
+import { $$, splitWords } from './dom';
+import { homeScenes } from './home';
+import { initOpening } from './opening';
 import { destroyRipples, initRipples, startRipples } from './ripple';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -22,14 +24,11 @@ ScrollTrigger.config({ ignoreMobileResize: true });
 const root = document.documentElement;
 const motionOK = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = document) =>
-  Array.from(scope.querySelectorAll<T>(sel));
-const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 let lenis: Lenis | undefined;
 let context: gsap.Context | undefined;
 let cleanups: (() => void)[] = [];
+let opening: ReturnType<typeof initOpening>;
 const onTick = (time: number) => lenis?.raf(time * 1000);
 
 /** Registers an event listener that is removed when the page is left. */
@@ -194,14 +193,18 @@ function heroScene() {
   const hero = document.querySelector<HTMLElement>('.hero, .phero');
   if (!hero) return;
   const inner = hero.querySelector('.hero__inner, .phero__inner');
-  const media = hero.querySelector('.media');
+  const media = hero.querySelector('.hero__film, .media');
   if (inner) {
-    gsap.to(inner, {
-      yPercent: -14,
-      opacity: 0,
-      ease: 'none',
-      scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom 28%', scrub: true },
-    });
+    gsap.fromTo(
+      inner,
+      { yPercent: 0, opacity: 1 },
+      {
+        yPercent: -14,
+        opacity: 0,
+        ease: 'none',
+        scrollTrigger: { trigger: hero, start: 'top top', end: 'bottom 28%', scrub: true },
+      },
+    );
   }
   if (media) {
     gsap.to(media, {
@@ -232,33 +235,6 @@ function parallax() {
 }
 
 /* -- Text that comes into focus word by word as it is read --------------------- */
-function splitWords(el: HTMLElement) {
-  const words: HTMLElement[] = [];
-  const walk = (node: Node) => {
-    for (const child of Array.from(node.childNodes)) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        const frag = document.createDocumentFragment();
-        for (const part of (child.textContent ?? '').split(/(\s+)/)) {
-          if (!part) continue;
-          if (/^\s+$/.test(part)) {
-            frag.append(' ');
-            continue;
-          }
-          const span = document.createElement('span');
-          span.className = 'sw';
-          span.textContent = part;
-          words.push(span);
-          frag.append(span);
-        }
-        child.replaceWith(frag);
-      } else if (child.nodeType === Node.ELEMENT_NODE) {
-        walk(child);
-      }
-    }
-  };
-  walk(el);
-  return words;
-}
 function scrubText() {
   for (const el of $$('[data-scrub]:not([data-scrub-done])')) {
     el.setAttribute('data-scrub-done', '');
@@ -306,20 +282,6 @@ function marquees() {
   }
 }
 
-/* -- The human experience: each word opens as it reaches the middle of the screen */
-function experienceScene() {
-  for (const item of $$('.exp [data-switch-item]')) {
-    ScrollTrigger.create({
-      trigger: item,
-      start: 'top 58%',
-      end: 'bottom 58%',
-      onToggle: (self) => {
-        if (self.isActive) item.dispatchEvent(new Event('click'));
-      },
-    });
-  }
-}
-
 /* -- Lists that arrive one item after another ---------------------------------- */
 function staggers() {
   for (const el of $$('[data-stagger]')) {
@@ -333,99 +295,6 @@ function staggers() {
       scrollTrigger: { trigger: el, start: 'top 84%', once: true },
     });
   }
-}
-
-/* -- The five dimensions: one pinned frame, five ways of arriving -------------- */
-const WIPES: Record<string, { from: gsap.TweenVars; to: gsap.TweenVars }> = {
-  // Earth rises from below
-  earth: { from: { clipPath: 'inset(100% 0% 0% 0%)' }, to: { clipPath: 'inset(0% 0% 0% 0%)' } },
-  // Fire spreads from a point at the foot of the frame
-  fire: { from: { clipPath: 'circle(0% at 50% 100%)' }, to: { clipPath: 'circle(150% at 50% 100%)' } },
-  // Air sweeps across
-  air: { from: { clipPath: 'inset(0% 100% 0% 0%)' }, to: { clipPath: 'inset(0% 0% 0% 0%)' } },
-  // Silence does not move: it is simply there
-  silence: { from: { opacity: 0 }, to: { opacity: 1 } },
-};
-
-function dimensionsScene() {
-  const section = document.querySelector<HTMLElement>('[data-dims]');
-  const stage = section?.querySelector<HTMLElement>('[data-dims-stage]');
-  if (!section || !stage) return;
-  const slides = $$('[data-dims-slide]', stage);
-  const nav = $$<HTMLButtonElement>('[data-dims-go]', stage);
-  const canvas = stage.querySelector<HTMLCanvasElement>('[data-dims-field]');
-  if (slides.length < 2) return;
-
-  section.classList.add('is-pinned');
-  cleanups.push(() => section.classList.remove('is-pinned'));
-  const field = canvas ? createField(canvas) : undefined;
-  if (field) cleanups.push(field.destroy);
-
-  const HOLD = 0.5;
-  const last = slides.length - 1;
-  const total = last * (1 + HOLD) + HOLD;
-  const state = { p: 0 };
-  let active = -1;
-  const setActive = (index: number) => {
-    if (index === active) return;
-    active = index;
-    slides.forEach((slide, i) => slide.classList.toggle('is-active', i === index));
-    nav.forEach((button, i) => {
-      button.classList.toggle('is-active', i === index);
-      button.setAttribute('aria-current', String(i === index));
-    });
-    stage.dataset.dimension = slides[index].dataset.dimsSlide;
-  };
-  const update = () => {
-    field?.setProgress(state.p);
-    stage.style.setProperty('--p', String(state.p / last));
-    setActive(clamp(Math.floor(state.p + 0.42), 0, last));
-  };
-
-  const timeline = gsap.timeline({
-    defaults: { ease: 'none' },
-    onUpdate: update,
-    scrollTrigger: {
-      trigger: stage,
-      start: 'top top',
-      end: () => `+=${Math.round(window.innerHeight * 0.85 * total)}`,
-      pin: true,
-      scrub: 0.6,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-    },
-  });
-
-  const stops = [0];
-  slides.forEach((slide, i) => {
-    if (i === 0) return;
-    const at = HOLD + (i - 1) * (1 + HOLD);
-    const previous = slides[i - 1];
-    const wipe = WIPES[slide.dataset.dimsSlide ?? ''] ?? WIPES.earth;
-    timeline
-      .fromTo(slide, wipe.from, { ...wipe.to, duration: 1 }, at)
-      .fromTo(slide.querySelector('.media'), { scale: 1.24 }, { scale: 1, duration: 1 }, at)
-      .fromTo(
-        previous.querySelector('.dslide__content'),
-        { opacity: 1, yPercent: 0 },
-        { opacity: 0, yPercent: -5, duration: 0.45, immediateRender: false },
-        at,
-      )
-      .fromTo(state, { p: i - 1 }, { p: i, duration: 1, immediateRender: false }, at);
-    stops.push(at + 1 + HOLD * 0.3);
-  });
-  timeline.to({}, { duration: HOLD });
-
-  nav.forEach((button, i) => {
-    listen(button, 'click', () => {
-      const trigger = timeline.scrollTrigger;
-      if (!trigger) return;
-      const y = trigger.start + (trigger.end - trigger.start) * (stops[i] / timeline.duration());
-      if (lenis) lenis.scrollTo(y, { duration: 1.8 });
-      else window.scrollTo({ top: y });
-    });
-  });
-  setActive(0);
 }
 
 /* -- An image that opens out to the full width of the page --------------------- */
@@ -452,61 +321,6 @@ function expanders() {
         },
       );
     }
-  }
-}
-
-/* -- Buddha's Airlines: the boarding pass -------------------------------------- */
-function passScene() {
-  const wrap = document.querySelector<HTMLElement>('[data-pass]');
-  const pass = wrap?.querySelector<HTMLElement>('.pass');
-  if (!wrap || !pass) return;
-  wrap.classList.add('is-driven');
-  cleanups.push(() => wrap.classList.remove('is-driven'));
-
-  gsap.fromTo(
-    wrap,
-    { yPercent: 34, rotation: -9 },
-    {
-      yPercent: 0,
-      rotation: 0,
-      ease: 'none',
-      scrollTrigger: { trigger: wrap, start: 'top 105%', end: 'top 42%', scrub: 0.7 },
-    },
-  );
-
-  const arc = pass.querySelector<SVGPathElement>('.pass__arc path');
-  const plane = pass.querySelector<SVGCircleElement>('.pass__plane');
-  if (arc && plane) {
-    const length = arc.getTotalLength();
-    const flight = { t: 0 };
-    gsap.to(flight, {
-      t: 1,
-      ease: 'none',
-      scrollTrigger: { trigger: wrap, start: 'top 75%', end: 'bottom 30%', scrub: 0.7 },
-      onUpdate() {
-        const point = arc.getPointAtLength(length * flight.t);
-        plane.setAttribute('cx', String(point.x));
-        plane.setAttribute('cy', String(point.y));
-      },
-    });
-  }
-
-  if (finePointer()) {
-    const rx = gsap.quickTo(pass, 'rotationX', { duration: 0.9, ease: 'power3' });
-    const ry = gsap.quickTo(pass, 'rotationY', { duration: 0.9, ease: 'power3' });
-    const surface = wrap.closest<HTMLElement>('section') ?? wrap;
-    listen(surface, 'pointermove', (e: PointerEvent) => {
-      const r = pass.getBoundingClientRect();
-      const dx = clamp((e.clientX - (r.left + r.width / 2)) / r.width, -1, 1);
-      const dy = clamp((e.clientY - (r.top + r.height / 2)) / r.height, -1, 1);
-      ry(dx * 15);
-      rx(-dy * 12);
-      pass.style.setProperty('--sheen', `${50 + dx * 55}%`);
-    });
-    listen(surface, 'pointerleave', () => {
-      rx(0);
-      ry(0);
-    });
   }
 }
 
@@ -566,49 +380,10 @@ function flapBoards() {
   }
 }
 
-/* -- Nature's Technology: the sun crosses the sky as the section passes -------- */
-const SKY: [number, number, number][] = [
-  [198, 120, 116],
-  [238, 208, 152],
-  [224, 114, 54],
-];
-function skyScene() {
-  const sky = document.querySelector<HTMLElement>('[data-sky]');
-  const arc = sky?.querySelector<SVGPathElement>('.nt__arc');
-  const sun = sky?.querySelector<SVGGElement>('.nt__sun');
-  if (!sky || !arc || !sun) return;
-  const glow = sky.querySelector<HTMLElement>('.nt__glow');
-  const hours = $$('.nt__hours li', sky);
-  sky.classList.add('is-driven');
-  cleanups.push(() => sky.classList.remove('is-driven'));
-
-  const length = arc.getTotalLength();
-  const day = { t: 0 };
-  const render = () => {
-    const point = arc.getPointAtLength(length * (0.03 + 0.94 * day.t));
-    sun.setAttribute('transform', `translate(${point.x} ${point.y})`);
-    if (glow) {
-      const half = day.t < 0.5 ? 0 : 1;
-      const f = day.t * 2 - half;
-      const rgb = SKY[half].map((c, i) => Math.round(mix(c, SKY[half + 1][i], f)));
-      glow.style.left = `${(point.x / 1200) * 100}%`;
-      glow.style.top = `${(point.y / 330) * 100}%`;
-      glow.style.setProperty('--glow', rgb.join(' '));
-    }
-    const now = Math.round(day.t * (hours.length - 1));
-    hours.forEach((hour, i) => hour.classList.toggle('is-now', i === now));
-  };
-  gsap.to(day, {
-    t: 1,
-    ease: 'none',
-    onUpdate: render,
-    scrollTrigger: { trigger: sky, start: 'top 90%', end: 'bottom 5%', scrub: 0.7 },
-  });
-  render();
-}
-
 /* -- Lifecycle ----------------------------------------------------------------- */
 function teardown() {
+  opening?.destroy();
+  opening = undefined;
   cleanups.forEach((fn) => fn());
   cleanups = [];
   context?.revert();
@@ -635,34 +410,54 @@ function watchLayout() {
   });
 }
 
+/** True when the homepage film should play: once per visit, or whenever `?intro` is in the address. */
+function wantsFilm() {
+  if (!document.querySelector('[data-hero]')) return false;
+  if (new URLSearchParams(location.search).has('intro')) return true;
+  try {
+    return !sessionStorage.getItem('echo-opening');
+  } catch {
+    return true;
+  }
+}
+
 /** Called on every page load, after the base behaviour in app.ts is ready. */
 export function initExperience() {
   teardown();
-  const intro = root.classList.contains('intro-on');
   if (!motionOK()) {
-    root.classList.remove('intro-on');
+    root.classList.remove('intro-on', 'opening-on');
     const el = curtain();
     if (el) gsap.set(el, { autoAlpha: 0 });
     covering = false;
     return;
   }
+  const film = wantsFilm();
+  // The homepage has its own opening; the mark-and-echo sequence is for every other page.
+  if (document.querySelector('[data-hero]')) root.classList.remove('intro-on');
+  root.classList.toggle('opening-on', film);
+  const intro = root.classList.contains('intro-on');
 
   startLenis();
   if (intro) document.querySelector('[data-ripple]')?.setAttribute('data-ripple-wait', '');
   initRipples();
 
+  const env = {
+    listen,
+    cleanup: (fn: () => void) => void cleanups.push(fn),
+    scrollTo(y: number, seconds = 1.8) {
+      if (lenis) lenis.scrollTo(y, { duration: seconds });
+      else window.scrollTo({ top: y });
+    },
+  };
   context = gsap.context(() => {
     heroScene();
     parallax();
     scrubText();
     marquees();
     staggers();
-    experienceScene();
-    dimensionsScene();
     expanders();
-    passScene();
     flapBoards();
-    skyScene();
+    homeScenes(env);
   });
   initCursor();
   initMagnetic();
@@ -670,6 +465,7 @@ export function initExperience() {
 
   listen(document, 'echo:menu', (e: CustomEvent<boolean>) => (e.detail ? lenis?.stop() : lenis?.start()));
 
+  opening = initOpening({ getLenis: () => lenis, film });
   if (intro) runIntro();
   uncover();
   void document.fonts?.ready.then(() => ScrollTrigger.refresh());

@@ -1,265 +1,291 @@
 ---
 /**
- * Spaces: a walk through the physical environment of Amrita Zen.
- * Each space is a file in src/content/spaces, tagged with one of the five
- * dimensions. Spaces with `confirmed: false` appear as "to be confirmed".
+ * The Spaces: where visitors stay, eat, gather, create and connect.
+ *
+ * Everything on this page is read from src/content/spaces (one file each):
+ *
+ *   kind: space      → a chapter. `look` chooses how it is staged
+ *                      (components/spaces/SpaceWarm, SpaceQuiet, SpaceOpen)
+ *   kind: neighbour  → accommodation on a neighbouring property, set apart
+ *   kind: nature     → the natural places around them, in one quiet band
+ *
+ * Each space has a main photograph and a `gallery` list. Where a photograph
+ * has not been supplied the page shows a marked empty frame or a tagged
+ * stand-in, never a picture posing as the real room.
  */
 import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Closing from '../components/Closing.astro';
-import Media from '../components/Media.astro';
-import DimensionGlyph from '../components/DimensionGlyph.astro';
+import SpaceWarm from '../components/spaces/SpaceWarm.astro';
+import SpaceQuiet from '../components/spaces/SpaceQuiet.astro';
+import SpaceOpen from '../components/spaces/SpaceOpen.astro';
+import Neighbour from '../components/spaces/Neighbour.astro';
+import Surroundings from '../components/spaces/Surroundings.astro';
+import Lightbox from '../components/spaces/Lightbox.astro';
+import { pad } from '../components/spaces/state';
 import { getOrdered } from '../lib/content';
-import { dimensionById } from '../data/dimensions';
 import { site } from '../data/site';
 
-const spaces = await getOrdered('spaces');
+const entries = await getOrdered('spaces');
 const rendered = await Promise.all(
-  spaces.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
+  entries.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
 );
-// Three alternating compositions give the walk its rhythm.
-const layouts = ['wide', 'left', 'right'] as const;
+const chapters = rendered.filter(({ entry }) => entry.data.kind === 'space');
+const neighbours = rendered.filter(({ entry }) => entry.data.kind === 'neighbour');
+const nature = entries.filter((entry) => entry.data.kind === 'nature');
+
+const looks = { warm: SpaceWarm, quiet: SpaceQuiet, open: SpaceOpen };
+
+/** The contents list under the opening. */
+const contents = [
+  ...chapters.map(({ entry }, i) => ({ id: entry.id, mark: pad(i + 1), data: entry.data })),
+  ...neighbours.map(({ entry }) => ({ id: entry.id, mark: 'Next door', data: entry.data })),
+];
 ---
 
 <Base
-  title="Spaces"
-  description="The physical environment of Amrita Zen in Rupanco, Chile: the landscape, natural heated pools, cold mountain-water pools, the lake and the fire."
+  title="The Spaces"
+  description={`The spaces of ${site.name} at ${site.sanctuary.name}, on Lake Rupanco in Chile: La Cocina, the communal kitchen; living and accommodation; shared and workshop spaces; and Robin's Hostel on the neighbouring property.`}
   image="heroSpaces"
 >
   <PageHero
     image="heroSpaces"
     height="full"
-    label={`Spaces · ${site.sanctuary.name}`}
-    intro="Rupanco, in the south of Chile. Here, nature is not the backdrop to the experience. It is the experience."
+    label={`The Spaces · ${site.sanctuary.name}`}
+    intro="Where you will stay, eat, gather, create and connect, on the shore of Lake Rupanco."
   >
-    A place <em>to arrive.</em>
+    A place to live, gather <em>and reconnect.</em>
   </PageHero>
 
-  <nav class="index" aria-label="Spaces" data-theme="ivory">
+  <section class="section opening" data-theme="ivory">
     <div class="container">
-      <ol class="index__list plain-list">
-        {
-          spaces.map((s, i) => (
-            <li>
-              <a href={`#${s.id}`}>
-                <span class="index__n">{String(i + 1).padStart(2, '0')}</span>
-                <span>{s.data.title}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ol>
+      <p class="label" data-reveal="fade">One shared environment</p>
+      <p class="opening__statement serif" data-scrub>
+        A communal kitchen, rooms to rest in, spaces to gather and create.{' '}
+        <em>Different parts of one shared environment,</em> each adding something of its own to the
+        experience of {site.name}.
+      </p>
+
+      {
+        contents.length > 0 && (
+          <nav aria-label="The spaces">
+            <ol class="contents plain-list" data-stagger>
+              {contents.map((item) => (
+                <li class="contents__item">
+                  <a href={`#${item.id}`}>
+                    <span class="contents__mark">{item.mark}</span>
+                    <span class="contents__name serif">{item.data.title}</span>
+                    {item.data.subtitle && <span class="contents__line">{item.data.subtitle}</span>}
+                    <span class="contents__arrow" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )
+      }
     </div>
-  </nav>
+  </section>
 
-  <div data-theme="ivory" class="walk">
-    {
-      rendered.map(({ entry, Content }, i) => {
-        const d = entry.data;
-        const dim = dimensionById[d.dimension];
-        const layout = d.image ? layouts[i % layouts.length] : 'text';
-        return (
-          <section class:list={['space', `space--${layout}`]} id={entry.id}>
-            {d.image && (
-              <div class="space__media">
-                <Media
-                  image={d.image}
-                  alt={d.imageAlt ?? ''}
-                  ratio={layout === 'wide' ? '21 / 9' : '4 / 5'}
-                  reveal="mask"
-                  parallax={layout === 'wide' ? true : 'soft'}
-                  sizes={layout === 'wide' ? '100vw' : '(min-width: 60rem) 46vw, 100vw'}
-                />
-              </div>
-            )}
-            <div class="space__text">
-              <p class="space__meta" data-reveal="fade">
-                <span class="space__n">{String(i + 1).padStart(2, '0')}</span>
-                <span class="space__dim">
-                  <DimensionGlyph id={dim.id} size="1.25rem" />
-                  {dim.name}
-                </span>
-              </p>
-              <h2 class="h1 space__title" data-split>{d.title}</h2>
-              {d.confirmed ? (
-                <>
-                  {d.summary && <p class="lede" data-reveal>{d.summary}</p>}
-                  <div class="prose space__body" data-reveal style="--d:120ms">
-                    <Content />
-                  </div>
-                </>
-              ) : (
-                <div class="ph-note" data-reveal>
-                  <span class="ph-tag">To be confirmed</span>
-                  <Content />
-                </div>
-              )}
-            </div>
-          </section>
-        );
-      })
-    }
+  {
+    chapters.map(({ entry, Content }, i) => {
+      const Chapter = looks[entry.data.look];
+      return (
+        <Chapter id={entry.id} n={i + 1} space={entry.data}>
+          <Content />
+        </Chapter>
+      );
+    })
+  }
 
-    {
-      site.showPlaceholders && (
-        <div class="container">
-          <p class="caption walk__note">
-            <span class="ph-tag">Placeholder photography</span> These images show the landscapes of
-            southern Chile, not {site.sanctuary.name} itself. They will be replaced by photographs
-            of the sanctuary.
-          </p>
-        </div>
-      )
-    }
+  {nature.length > 0 && <Surroundings places={nature} />}
+
+  {
+    neighbours.map(({ entry, Content }) => (
+      <Neighbour id={entry.id} space={entry.data}>
+        <Content />
+      </Neighbour>
+    ))
+  }
+
+  <div id="host">
+    <Closing
+      image="closingSpaces"
+      label="Facilitators & groups"
+      text="Our spaces welcome facilitators hosting workshops, gatherings and retreats. We support your work with accommodation, communal facilities, our kitchen and the peaceful surroundings of Lake Rupanco, creating an environment where your group can focus on the experience and the people."
+      cta="Enquire about hosting"
+      href="/contact/"
+    >
+      Host your retreat <em>at Echo Vida.</em>
+    </Closing>
   </div>
 
-  <Closing image="closingSpaces" label="The sanctuary" cta="Ask about visiting">
-    Come and <em>stand in it.</em>
-  </Closing>
+  <Lightbox />
 </Base>
 
+<script>
+  /**
+   * Each chapter rises over the one before it like the brow of a hill, and
+   * settles flat as it arrives. The height of the curve is read from the
+   * scroll position (`--arc` on every [data-rise] section).
+   */
+  let stop: (() => void) | undefined;
+
+  function initRise() {
+    stop?.();
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-rise]'));
+    if (!sections.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    const render = () => {
+      frame = 0;
+      const view = window.innerHeight;
+      for (const el of sections) {
+        const top = el.getBoundingClientRect().top;
+        if (top < -view || top > view * 2) continue;
+        const t = Math.min(1, Math.max(0, (top - view * 0.22) / (view * 0.78)));
+        el.style.setProperty('--arc', t.toFixed(4));
+      }
+    };
+    const request = () => {
+      if (!frame) frame = requestAnimationFrame(render);
+    };
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request);
+    render();
+    stop = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', request);
+      window.removeEventListener('resize', request);
+      stop = undefined;
+    };
+  }
+
+  document.addEventListener('astro:page-load', initRise);
+  document.addEventListener('astro:before-swap', () => stop?.());
+</script>
+
+<style is:global>
+  /* The curved brow of a chapter (see the script above). Flat without it. */
+  [data-rise] {
+    --arc: 0;
+    overflow-x: clip;
+    isolation: isolate;
+  }
+  [data-rise]::before {
+    content: '';
+    position: absolute;
+    left: -12%;
+    right: -12%;
+    top: calc(var(--arc) * clamp(2.25rem, 7.5vw, 8rem) * -1);
+    height: calc(var(--arc) * clamp(2.25rem, 7.5vw, 8rem) * 2);
+    z-index: -1;
+    border-radius: 50%;
+    background: var(--bg);
+    pointer-events: none;
+  }
+</style>
+
 <style>
-  .index {
+  .opening__statement {
+    margin-top: clamp(1.75rem, 3.5vw, 3rem);
+    max-width: 22ch;
+    font-size: clamp(2rem, 1.2rem + 3.6vw, 4.6rem);
+    font-weight: 300;
+    line-height: 1.06;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+  .opening__statement em {
+    font-style: italic;
+  }
+
+  /* Contents: the chapters of the page */
+  .contents {
+    display: grid;
+    margin-top: clamp(3.5rem, 8vw, 7rem);
+  }
+  .contents__item a {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.35rem 1.5rem;
+    padding-block: clamp(1.1rem, 2.4vw, 1.6rem);
+    border-top: 1px solid var(--line);
+  }
+  .contents__item:last-child a {
     border-bottom: 1px solid var(--line);
   }
-  .index__list {
-    display: flex;
-    gap: 0.25rem clamp(1.25rem, 3vw, 2.75rem);
-    overflow-x: auto;
-    padding-block: 1.1rem;
-    scrollbar-width: none;
-  }
-  .index__list::-webkit-scrollbar {
-    display: none;
-  }
-  .index a {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.6rem;
-    min-height: 2.75rem;
-    align-items: center;
-    white-space: nowrap;
-    font-size: 0.8125rem;
-    letter-spacing: 0.04em;
-    color: var(--muted);
-    transition: color 0.4s var(--ease-out);
-  }
-  .index a:hover,
-  .index a:focus-visible {
-    color: var(--fg);
-  }
-  .index__n {
-    font-size: 0.6875rem;
-    letter-spacing: 0.14em;
-    color: var(--accent);
-  }
-
-  .walk {
-    padding-block: var(--section);
-    display: grid;
-    gap: var(--section);
-  }
-  .space {
-    display: grid;
-    gap: clamp(2rem, 5vw, 4rem);
-    width: min(100% - 2 * var(--gutter), var(--max));
-    margin-inline: auto;
-  }
-  .space--wide {
-    width: 100%;
-  }
-  .space--wide .space__media :global(.media) {
-    border-radius: 0;
-    min-height: 18rem;
-    max-height: 84svh;
-    width: 100%;
-  }
-  .space--wide .space__text {
-    width: min(100% - 2 * var(--gutter), var(--max));
-    margin-inline: auto;
-  }
-  .space__text {
-    display: grid;
-    gap: 1.5rem;
-    align-content: center;
-  }
-  .space__meta {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
+  .contents__mark {
+    grid-column: 1 / -1;
     font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.2em;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--muted);
-  }
-  .space__n {
     color: var(--accent);
   }
-  .space__dim {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
+  .contents__name {
+    grid-column: 1;
+    font-size: clamp(1.6rem, 1.3rem + 1.3vw, 2.3rem);
+    font-weight: 300;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    transition:
+      transform 0.9s var(--ease-out),
+      color 0.6s var(--ease-out);
   }
-  .space__title {
-    max-width: 12ch;
-  }
-  .space__text .lede {
-    max-width: 30rem;
-  }
-  .space__body {
-    max-width: 32rem;
-    font-size: 1.0625rem;
+  .contents__line {
+    grid-column: 1;
+    font-size: 0.9375rem;
     color: var(--muted);
   }
-  .space__text .ph-note {
-    max-width: 32rem;
+  .contents__arrow {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+    align-self: center;
+    width: 0.7rem;
+    height: 1.7rem;
+    background: currentColor;
+    opacity: 0.55;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 24' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M5 0v22M1 18l4 4.5 4-4.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 24' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M5 0v22M1 18l4 4.5 4-4.5'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    transition:
+      transform 0.8s var(--ease-out),
+      opacity 0.6s var(--ease-out);
   }
-  .walk__note .ph-tag {
-    margin-right: 0.5rem;
+  .contents__item a:hover .contents__name,
+  .contents__item a:focus-visible .contents__name {
+    font-style: italic;
+    color: var(--accent);
+    transform: translateX(0.5rem);
   }
-
+  .contents__item a:hover .contents__arrow,
+  .contents__item a:focus-visible .contents__arrow {
+    opacity: 1;
+    transform: translateY(0.4rem);
+  }
   @media (min-width: 60rem) {
-    .space--wide .space__text {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
+    .contents {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
       column-gap: clamp(1rem, 2.4vw, 2.5rem);
     }
-    .space--wide .space__meta,
-    .space--wide .space__title {
-      grid-column: 1 / span 6;
+    .contents__item a {
+      height: 100%;
+      align-content: start;
+      border-bottom: 0 !important;
+      padding-bottom: 0;
     }
-    .space--wide .space__text > :global(.lede) {
-      grid-column: 8 / span 5;
-      grid-row: 1 / span 2;
-      align-self: end;
+    .contents__name {
+      min-height: 2.2em;
     }
-    .space--wide .space__body {
-      grid-column: 8 / span 5;
-    }
-    .space--left,
-    .space--right,
-    .space--text {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      column-gap: clamp(1rem, 2.4vw, 2.5rem);
-      align-items: center;
-    }
-    .space--left .space__media {
-      grid-column: 1 / span 6;
-    }
-    .space--left .space__text {
-      grid-column: 8 / span 5;
-    }
-    .space--right .space__media {
-      grid-column: 7 / span 6;
-      grid-row: 1;
-    }
-    .space--right .space__text {
-      grid-column: 1 / span 5;
-      grid-row: 1;
-    }
-    .space--text .space__text {
-      grid-column: 4 / span 6;
+    .contents__arrow {
+      grid-column: 1;
+      grid-row: auto;
+      margin-top: 1.25rem;
     }
   }
 </style>

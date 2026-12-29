@@ -2,20 +2,29 @@
 /**
  * The five dimensions as one continuous sequence.
  *
- * With motion available, the frame is held in place while the visitor scrolls
- * through water, earth, fire, air and silence. Each arrives in its own way
- * (earth rises, fire spreads from a point, air sweeps across, silence simply
- * appears) and a single field of particles changes behaviour with them: rain,
- * dust, embers, wind, then nothing at all. See scripts/experience.
+ * With motion available, the frame is held in place while the visitor scrolls,
+ * and each element arrives the way it behaves:
  *
- * Without motion or JavaScript the five are plain full-width panels, one
- * after another.
+ *   Water    one drop falls, and the lake opens from its ripple
+ *   Air      a gust blows through the flowers and clears to the view
+ *   Fire     a burst of flame settles into the fire people sit around
+ *   Earth    a hand in the soil, then the eye lifts to the mountains
+ *   Silence  nothing moves at all
+ *
+ * A single field of particles changes with them: glints of light on water,
+ * petals on the wind, embers, dust, then stillness. See
+ * scripts/experience/home.ts → elements, and data/dimensions.ts for the words,
+ * pictures and (optionally) a film per element.
+ *
+ * Without motion or JavaScript the five are plain full-width panels.
  */
 import Media from '../Media.astro';
 import DimensionGlyph from '../DimensionGlyph.astro';
-import { dimensions } from '../../data/dimensions';
+import { dimensionById, dimensionJourney } from '../../data/dimensions';
+import { site } from '../../data/site';
 
-const count = String(dimensions.length).padStart(2, '0');
+const journey = dimensionJourney.map((id) => dimensionById[id]);
+const count = String(journey.length).padStart(2, '0');
 ---
 
 <section class="dims" data-theme="forest" data-dims>
@@ -26,18 +35,34 @@ const count = String(dimensions.length).padStart(2, '0');
         <h2 class="h2" data-split>Five elements. <em>One experience.</em></h2>
       </div>
       <p class="dims__intro" data-reveal>
-        Water, earth, fire, air and silence are not separate activities. They are five ways into
+        Water, air, fire, earth and silence are not separate activities. They are five ways into
         the same thing: being fully here.
       </p>
     </header>
   </div>
 
-  <div class="dims__stage" data-dims-stage data-dimension="water">
+  <div class="dims__stage" data-dims-stage data-dimension={journey[0].id}>
     {
-      dimensions.map((d, i) => (
+      journey.map((d, i) => (
         <article class:list={['dslide', `dslide--${d.id}`, i === 0 && 'is-active']} data-dims-slide={d.id}>
           <div class="dslide__image">
-            <Media image={d.image} alt="" fill sizes="(orientation: portrait) 170vw, 100vw" />
+            <div class="dslide__dest" data-dims-dest>
+              <Media
+                image={d.image}
+                alt=""
+                fill
+                ripple={d.id === 'water' ? 0.12 : false}
+                sizes="(orientation: portrait) 170vw, 100vw"
+              />
+              {d.video && (
+                <video class="dslide__video" data-dims-video src={d.video} muted loop playsinline preload="none" />
+              )}
+            </div>
+            {d.lead && (
+              <div class="dslide__lead" data-dims-lead>
+                <Media image={d.lead} alt="" fill sizes="(orientation: portrait) 170vw, 100vw" />
+              </div>
+            )}
           </div>
           <div class="dslide__shade" aria-hidden="true" />
           <div class="dslide__content">
@@ -46,6 +71,12 @@ const count = String(dimensions.length).padStart(2, '0');
                 {String(i + 1).padStart(2, '0')} <i>/ {count}</i>
               </span>
               <span class="dslide__qualities">{d.qualities.join(' · ')}</span>
+              {d.place && (
+                <span class="dslide__place">
+                  {d.place} · {site.sanctuary.place}
+                  {site.showPlaceholders && !d.video && <span class="ph-tag">Film to be supplied</span>}
+                </span>
+              )}
             </p>
             <div class="dslide__foot">
               <h3 class="dslide__name serif" aria-label={d.name}>
@@ -61,11 +92,17 @@ const count = String(dimensions.length).padStart(2, '0');
       ))
     }
 
+    <!-- The drop the sequence begins with -->
+    <div class="dims__drop" data-dims-drop aria-hidden="true">
+      <svg viewBox="0 0 20 30"><path d="M10 0C10 9 19 14 19 21a9 9 0 0 1-18 0C1 14 10 9 10 0Z" fill="currentColor"></path></svg>
+    </div>
+    <div class="dims__rings" data-dims-rings aria-hidden="true"><span></span><span></span><span></span></div>
+
     <canvas class="dims__field" data-dims-field aria-hidden="true"></canvas>
 
     <ol class="dims__nav plain-list" aria-label="The five dimensions">
       {
-        dimensions.map((d, i) => (
+        journey.map((d, i) => (
           <li>
             <button type="button" data-dims-go={d.id} class:list={[i === 0 && 'is-active']} aria-label={d.name}>
               <DimensionGlyph id={d.id} size="1.35rem" />
@@ -78,8 +115,11 @@ const count = String(dimensions.length).padStart(2, '0');
   </div>
 
   <div class="container dims__foot" data-reveal>
-    <p class="muted">Each one leads to the others.</p>
-    <a class="link" href="/spaces/">Where they are found</a>
+    <p class="muted">
+      Each one leads to the others.
+      {site.showPlaceholders && <span class="ph-tag">Placeholder photography</span>}
+    </p>
+    <a class="link" href="/spaces/#around">Where they are found</a>
   </div>
 </section>
 
@@ -135,6 +175,23 @@ const count = String(dimensions.length).padStart(2, '0');
   .dslide__image :global(.media) {
     transform-origin: 50% 60%;
   }
+  .dslide__dest,
+  .dslide__lead {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  /* The picture an element arrives through is only used by the moving sequence */
+  .dslide__lead {
+    display: none;
+  }
+  .dslide__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   .dslide__shade {
     position: absolute;
     inset: 0;
@@ -164,6 +221,19 @@ const count = String(dimensions.length).padStart(2, '0');
   }
   .dslide__qualities {
     color: var(--sand-300);
+  }
+  .dslide__place {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin-top: 0.35rem;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    font-style: italic;
+    font-weight: 300;
+    letter-spacing: 0;
+    text-transform: none;
   }
   .dslide__foot {
     display: grid;
@@ -211,8 +281,13 @@ const count = String(dimensions.length).padStart(2, '0');
 
   .dims__field,
   .dims__nav,
-  .dims__progress {
+  .dims__progress,
+  .dims__drop,
+  .dims__rings {
     display: none;
+  }
+  .dims__foot .ph-tag {
+    margin-left: 0.75rem;
   }
 
   .dims__foot {
@@ -240,6 +315,48 @@ const count = String(dimensions.length).padStart(2, '0');
   .dims.is-pinned .dslide__content {
     position: absolute;
     inset: 0;
+  }
+  .dims.is-pinned .dslide__lead {
+    display: block;
+    will-change: transform, opacity;
+  }
+  .dims.is-pinned .dslide__dest {
+    will-change: transform;
+  }
+  /* One drop, and the rings it leaves */
+  .dims.is-pinned .dims__drop {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: 4;
+    display: block;
+    width: 1rem;
+    margin-left: -0.5rem;
+    color: #e9f1f1;
+    filter: drop-shadow(0 0 0.7rem rgb(220 240 245 / 0.8));
+    opacity: 0;
+    pointer-events: none;
+  }
+  .dims.is-pinned .dims__rings {
+    position: absolute;
+    left: 50%;
+    top: 56%;
+    z-index: 4;
+    display: block;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+  .dims__rings span {
+    position: absolute;
+    left: -60vmax;
+    top: -60vmax;
+    width: 120vmax;
+    height: 120vmax;
+    border: 1px solid rgb(233 241 241 / 0.7);
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0);
   }
   .dims.is-pinned .dims__field {
     position: absolute;
@@ -379,9 +496,6 @@ const count = String(dimensions.length).padStart(2, '0');
 
   /* The photographs keep a little of their element's motion ------------------- */
   @media (prefers-reduced-motion: no-preference) {
-    .dslide--water.is-active .dslide__image :global(img) {
-      animation: dim-water 11s ease-in-out infinite alternate;
-    }
     .dslide--fire .dslide__shade::after {
       content: '';
       position: absolute;
@@ -395,14 +509,6 @@ const count = String(dimensions.length).padStart(2, '0');
     }
     .dslide--air.is-active .dslide__image :global(img) {
       animation: dim-air 26s linear infinite alternate;
-    }
-  }
-  @keyframes dim-water {
-    from {
-      transform: scale(1.08) translate3d(-1.2%, 0.6%, 0) skewX(-0.6deg);
-    }
-    to {
-      transform: scale(1.08) translate3d(1.2%, -0.8%, 0) skewX(0.6deg);
     }
   }
   @keyframes dim-fire {

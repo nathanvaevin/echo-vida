@@ -1,0 +1,461 @@
+---
+/**
+ * Nature's Technology: one day at the sanctuary, from first light to stars.
+ *
+ * With motion available the sky is held in place and the visitor scrolls the
+ * sun across it: the colours of dawn, morning, midday, afternoon and dusk
+ * blend into one another, the mountains and the lake take on the light, and
+ * at night the stars come out. Each part of the day brings the things there
+ * are to do in it. See scripts/experience/home.ts → day.
+ *
+ * Without motion or JavaScript the six parts of the day are six plain panels,
+ * each in its own light.
+ *
+ * The activities are the ones supplied for the site. Add, remove or move them
+ * here; nothing else needs to change.
+ */
+const stages = [
+  {
+    id: 'dawn',
+    name: 'Dawn',
+    side: 'right',
+    items: ['Birdsong, and the animals waking', 'Sunrise over the valley and the lake'],
+  },
+  {
+    id: 'morning',
+    name: 'Morning',
+    side: 'right',
+    items: ['A walk along the forest path', 'Meditation on the porch'],
+  },
+  {
+    id: 'midday',
+    name: 'Midday',
+    side: 'left',
+    items: [
+      'A swim from the beach, or a dip in the lake',
+      'The naturally heated pools, then the cold ones',
+      'Natural food',
+    ],
+  },
+  {
+    id: 'afternoon',
+    name: 'Afternoon',
+    side: 'left',
+    items: ['A stretch in the nave', 'Guitar', 'Meaningful conversations', 'A walk with the dogs'],
+  },
+  {
+    id: 'dusk',
+    name: 'Dusk',
+    side: 'left',
+    items: ['Sunset', 'The evening fire'],
+  },
+  {
+    id: 'night',
+    name: 'Night',
+    side: 'left',
+    items: ['Stargazing'],
+  },
+];
+const count = String(stages.length).padStart(2, '0');
+---
+
+<section class="day" data-theme="charcoal" data-day>
+  <div class="container">
+    <header class="day__head grid">
+      <div class="day__heading">
+        <p class="label" data-reveal="fade">Nature's Technology</p>
+        <h2 class="h1 day__title" data-split>The oldest technology <em>still works.</em></h2>
+      </div>
+      <div class="day__intro stack">
+        <p class="lede" data-reveal>
+          Nature runs on rhythms far older than we are. Light, warmth, dark, rest. Nothing to
+          configure and nothing to update: only a day, lived in the order it arrives.
+        </p>
+        <p class="muted" data-reveal style="--d:120ms">
+          This is not a rejection of the modern world. Technology simply works best when it serves
+          life, rather than pulling us away from it.
+        </p>
+      </div>
+    </header>
+  </div>
+
+  <div class="day__stage" data-day-stage data-tone="light">
+    <div class="day__sky" aria-hidden="true">
+      {stages.map((s) => <div class:list={['day__grad', `day__grad--${s.id}`]} data-day-grad />)}
+    </div>
+    <canvas class="day__stars" data-day-stars aria-hidden="true"></canvas>
+    <div class="day__glow" data-day-glow aria-hidden="true"></div>
+    <div class="day__sun" data-day-sun aria-hidden="true"><i></i><b></b></div>
+
+    <svg class="day__land" data-day-land viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <!-- Far range: a pointed peak and a volcano -->
+      <path class="day__far" d="M0 330V292C110 272 205 286 300 268L398 236L431 204L466 242C560 276 640 262 705 270C748 262 770 240 800 196Q830 150 860 196C890 240 912 262 955 270C1040 284 1140 270 1240 280C1320 274 1385 290 1440 284V330Z"></path>
+      <path class="day__snow" d="M800 196Q830 150 860 196L850 204L838 194L830 206L820 195L810 204Z"></path>
+      <path class="day__snow" d="M431 204L444 219L434 214L427 221L420 214Z"></path>
+      <!-- Nearer hills -->
+      <path class="day__mid" d="M0 330V306C160 282 262 318 420 302C560 288 662 322 820 308C980 292 1100 320 1260 302C1340 294 1400 306 1440 302V330Z"></path>
+      <!-- The lake, and the mountains lying in it -->
+      <rect class="day__lake" x="0" y="330" width="1440" height="190"></rect>
+      <path class="day__mirror" transform="translate(0 660) scale(1 -1)" d="M0 330V292C110 272 205 286 300 268L398 236L431 204L466 242C560 276 640 262 705 270C748 262 770 240 800 196Q830 150 860 196C890 240 912 262 955 270C1040 284 1140 270 1240 280C1320 274 1385 290 1440 284V330Z"></path>
+      <!-- The near shore -->
+      <path class="day__near" d="M0 520V448L14 420L26 448L40 408L56 448L70 426L84 452C180 462 260 448 360 458C520 472 640 466 780 470C940 474 1080 468 1200 460C1280 454 1330 458 1356 452L1368 424L1382 452L1396 410L1412 452L1426 430L1440 452V520Z"></path>
+    </svg>
+    <div class="day__shimmer" data-day-shimmer aria-hidden="true"></div>
+
+    <div class="day__cards container">
+      {
+        stages.map((s, i) => (
+          <article class:list={['day__card', `day__card--${s.id}`, s.side === 'right' && 'is-right', i === 0 && 'is-active']} data-day-card={s.id}>
+            <p class="day__count">
+              {String(i + 1).padStart(2, '0')} <i>/ {count}</i>
+            </p>
+            <h3 class="day__name serif">{s.name}</h3>
+            <ul class="day__list plain-list">
+              {s.items.map((item, n) => <li style={`--n:${n}`}>{item}</li>)}
+            </ul>
+          </article>
+        ))
+      }
+    </div>
+
+    <ol class="day__hours plain-list" aria-label="The parts of the day">
+      {
+        stages.map((s, i) => (
+          <li>
+            <button type="button" data-day-go class:list={[i === 0 && 'is-active']}>
+              <span>{s.name}</span>
+            </button>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .day {
+    --night: #0d1228;
+    background: linear-gradient(to bottom, var(--charcoal-800) 0%, var(--night) 100%);
+    padding-top: var(--section);
+  }
+  .day__heading,
+  .day__intro {
+    grid-column: 1 / -1;
+  }
+  .day__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 11ch;
+  }
+  .day__intro {
+    margin-top: 2rem;
+    max-width: 34rem;
+  }
+  @media (min-width: 60rem) {
+    .day__heading {
+      grid-column: 1 / span 7;
+    }
+    .day__intro {
+      grid-column: 8 / span 5;
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+
+  /* The light of each part of the day */
+  .day__grad--dawn,
+  .day__card--dawn {
+    --sky: linear-gradient(to bottom, #0d1228 0%, #2c2c5c 26%, #7c4a78 48%, #d8736a 64%, #f6a66c 74%, #ffd49a 82%);
+  }
+  .day__grad--morning,
+  .day__card--morning {
+    --sky: linear-gradient(to bottom, #2d6cb4 0%, #6ea6dc 36%, #b7d6ee 60%, #f3e6c8 76%, #fbecc9 84%);
+  }
+  .day__grad--midday,
+  .day__card--midday {
+    --sky: linear-gradient(to bottom, #1c6ac2 0%, #4a97e0 38%, #97caf0 64%, #dcf0fb 80%);
+  }
+  .day__grad--afternoon,
+  .day__card--afternoon {
+    --sky: linear-gradient(to bottom, #2a66aa 0%, #6da0cc 34%, #c3d2cc 58%, #f0d9ac 74%, #f9d594 84%);
+  }
+  .day__grad--dusk,
+  .day__card--dusk {
+    --sky: linear-gradient(to bottom, #171c48 0%, #4a3474 24%, #a8486e 46%, #e8663f 62%, #ff9d47 74%, #ffc66a 82%);
+  }
+  .day__grad--night,
+  .day__card--night {
+    --sky: linear-gradient(to bottom, #02040b 0%, #060a1b 42%, #0b1430 70%, #172142 84%);
+  }
+
+  /* Plain panels, until the script takes over */
+  .day__stage {
+    position: relative;
+    margin-top: clamp(3rem, 7vw, 6rem);
+    color: var(--ivory-100);
+  }
+  .day__sky,
+  .day__stars,
+  .day__glow,
+  .day__sun,
+  .day__land,
+  .day__shimmer,
+  .day__hours {
+    display: none;
+  }
+  .day__cards {
+    width: 100%;
+    max-width: none;
+  }
+  .day__card {
+    padding: clamp(3rem, 8vw, 6rem) var(--gutter);
+    background: var(--sky);
+  }
+  .day__card--morning,
+  .day__card--midday,
+  .day__card--afternoon {
+    color: #10202e;
+  }
+  .day__count {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .day__count i {
+    font-style: normal;
+    opacity: 0.55;
+  }
+  .day__name {
+    margin-top: 0.5rem;
+    font-size: clamp(4rem, 2rem + 10vw, 11rem);
+    font-weight: 300;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+  }
+  .day__list {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 26rem;
+  }
+  .day__list li {
+    padding-block: 0.7rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+    font-family: var(--font-serif);
+    font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.5rem);
+    font-weight: 300;
+    line-height: 1.25;
+  }
+  .day__list li:last-child {
+    border-bottom: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  }
+
+  /* Held in place (set by scripts/experience when motion is available) ------ */
+  .day:global(.is-pinned) .day__stage {
+    height: 100svh;
+    overflow: hidden;
+    background: var(--night);
+    transition: color 1s var(--ease-out);
+  }
+  .day:global(.is-pinned) .day__stage[data-tone='dark'] {
+    color: #0f1f2d;
+  }
+  .day:global(.is-pinned) .day__sky,
+  .day:global(.is-pinned) .day__grad,
+  .day:global(.is-pinned) .day__stars {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .day__grad {
+    background: var(--sky);
+    will-change: opacity;
+  }
+  .day:global(.is-pinned) .day__stars {
+    opacity: 0;
+  }
+  .day:global(.is-pinned) .day__glow {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background: radial-gradient(
+      ellipse 62% 36% at var(--sun-x, 50%) calc(100% - var(--horizon, 22%)),
+      rgb(var(--glow, 255 150 100) / var(--glow-a, 0)),
+      transparent 72%
+    );
+    mix-blend-mode: screen;
+  }
+  .day:global(.is-pinned) .day__sun {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 0;
+    height: 0;
+    will-change: transform;
+  }
+  /* Halo, then the disc itself */
+  .day__sun i,
+  .day__sun b {
+    position: absolute;
+    border-radius: 50%;
+  }
+  .day__sun i {
+    --size: min(120vmin, 70rem);
+    left: calc(var(--size) / -2);
+    top: calc(var(--size) / -2);
+    width: var(--size);
+    height: var(--size);
+    background: radial-gradient(
+      circle,
+      rgb(var(--halo, 255 220 170) / var(--halo-a, 0.6)) 0%,
+      rgb(var(--halo, 255 220 170) / calc(var(--halo-a, 0.6) * 0.35)) 22%,
+      rgb(var(--halo, 255 220 170) / 0) 62%
+    );
+    mix-blend-mode: screen;
+  }
+  .day__sun b {
+    --size: clamp(3.25rem, 6vw, 5.5rem);
+    left: calc(var(--size) / -2);
+    top: calc(var(--size) / -2);
+    width: var(--size);
+    height: var(--size);
+    background: radial-gradient(circle, #fff 0%, rgb(var(--core, 255 240 200)) 58%, rgb(var(--core, 255 240 200) / 0) 74%);
+    box-shadow: 0 0 3rem 0.6rem rgb(var(--core, 255 240 200) / 0.55);
+  }
+  .day:global(.is-pinned) .day__land {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: block;
+    width: 100%;
+    height: 60%;
+  }
+  .day__far {
+    fill: rgb(var(--far, 78 62 98));
+  }
+  .day__snow {
+    fill: rgb(var(--snow, 255 200 180));
+    opacity: 0.85;
+  }
+  .day__mid {
+    fill: rgb(var(--mid, 48 40 66));
+  }
+  .day__lake {
+    fill: rgb(var(--lake, 96 72 104));
+  }
+  .day__mirror {
+    fill: rgb(var(--far, 78 62 98));
+    opacity: 0.28;
+  }
+  .day__near {
+    fill: rgb(var(--near, 20 18 30));
+  }
+  /* The sun lying on the water */
+  .day:global(.is-pinned) .day__shimmer {
+    position: absolute;
+    left: var(--sun-x, 50%);
+    bottom: 0;
+    display: block;
+    width: clamp(5rem, 12vw, 11rem);
+    height: var(--horizon, 22%);
+    margin-left: clamp(-5.5rem, -6vw, -2.5rem);
+    background: linear-gradient(to bottom, rgb(var(--core, 255 240 200) / 0.85), rgb(var(--core, 255 240 200) / 0) 78%);
+    filter: blur(14px);
+    mix-blend-mode: screen;
+    opacity: var(--shimmer, 0);
+  }
+
+  .day:global(.is-pinned) .day__cards {
+    position: absolute;
+    inset: 0;
+    width: min(100% - 2 * var(--gutter), var(--max));
+    max-width: var(--max);
+    margin-inline: auto;
+    pointer-events: none;
+  }
+  .day:global(.is-pinned) .day__card {
+    position: absolute;
+    left: 0;
+    /* Clear of the ridge line, so the words sit in open sky */
+    bottom: calc(var(--horizon, 22%) + clamp(3.5rem, 17vh, 10rem));
+    width: min(100%, 30rem);
+    padding: 0;
+    background: none;
+    color: inherit;
+    visibility: hidden;
+  }
+  .day:global(.is-pinned) .day__card:global(.is-active) {
+    visibility: visible;
+  }
+  .day:global(.is-pinned) .day__count,
+  .day:global(.is-pinned) .day__name,
+  .day:global(.is-pinned) .day__list li {
+    opacity: 0;
+    transform: translateY(1.25rem);
+    transition:
+      opacity 0.45s var(--ease-out),
+      transform 0.45s var(--ease-out);
+  }
+  .day:global(.is-pinned) .day__name {
+    font-size: clamp(4.25rem, 2rem + 9vw, 10rem);
+  }
+  .day:global(.is-pinned) :global(.is-active) .day__count,
+  .day:global(.is-pinned) :global(.is-active) .day__name,
+  .day:global(.is-pinned) :global(.is-active) .day__list li {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 1.1s var(--ease-out) calc(0.15s + var(--n, -1) * 0.14s + 0.14s),
+      transform 1.3s var(--ease-out) calc(0.15s + var(--n, -1) * 0.14s + 0.14s);
+  }
+  @media (min-width: 60rem) {
+    .day:global(.is-pinned) .day__card.is-right {
+      left: auto;
+      right: 0;
+    }
+  }
+
+  .day:global(.is-pinned) .day__hours {
+    position: absolute;
+    inset: auto var(--gutter) clamp(0.75rem, 2.5vh, 1.75rem);
+    z-index: 3;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    color: var(--ivory-100);
+  }
+  .day__hours button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    transition: opacity 0.6s var(--ease-out);
+  }
+  .day__hours button::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentColor;
+    transition: transform 0.6s var(--ease-out);
+  }
+  .day__hours button:hover,
+  .day__hours button:focus-visible,
+  .day__hours button:global(.is-active) {
+    opacity: 1;
+  }
+  .day__hours button:global(.is-active)::before {
+    transform: scale(1.7);
+  }
+  @media (max-width: 44rem) {
+    .day__hours button:not(:global(.is-active)) span {
+      display: none;
+    }
+  }
+</style>

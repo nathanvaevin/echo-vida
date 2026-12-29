@@ -1,0 +1,188 @@
+---
+/**
+ * One gathering: a large photograph, what kind of gathering it was (or will
+ * be), when, and its title. Facts that were not supplied are not shown.
+ */
+import { getImage } from 'astro:assets';
+import Media from '../Media.astro';
+import { site } from '../../data/site';
+import { formatDate, gatheringKinds, type Gathering } from '../../lib/content';
+
+interface Props {
+  entry: Gathering;
+  /** "lead": photograph beside the words (upcoming). "plate": words beneath (past). */
+  variant?: 'lead' | 'plate';
+  ratio?: string;
+  sizes?: string;
+  delay?: number;
+}
+const { entry, variant = 'plate', ratio = '3 / 2', sizes = '100vw', delay = 0 } = Astro.props;
+
+const d = entry.data;
+const when = d.when ?? (d.date ? formatDate(d.date) : undefined);
+const alt = d.coverAlt ?? (d.placeholder ? '' : d.title);
+// Real photographs can be opened large; sample pictures cannot.
+const large = d.cover && !d.placeholder ? (await getImage({ src: d.cover, width: 2000, quality: 80 })).src : undefined;
+const external = d.link ? /^https?:\/\//.test(d.link) : false;
+const ask = variant === 'lead' && !d.link && !d.placeholder;
+---
+
+<article class:list={['gcard', `gcard--${variant}`]}>
+  {
+    (d.cover || site.showPlaceholders) && (
+      <div class="gcard__media">
+        {d.cover && large && (
+          <button
+            type="button"
+            class="gcard__open"
+            data-lightbox-src={large}
+            data-lightbox-alt={alt}
+            data-lightbox-caption={[d.title, when].filter(Boolean).join(' · ')}
+            data-cursor-label="View"
+            aria-label={`View larger: ${d.title}`}
+          >
+            <Media image={d.cover} alt={alt} ratio={ratio} reveal="mask" delay={delay} sizes={sizes} />
+          </button>
+        )}
+        {d.cover && !large && <Media image={d.cover} alt={alt} ratio={ratio} reveal="mask" delay={delay} sizes={sizes} />}
+        {!d.cover && (
+          <div class="gcard__frame" style={`--ratio:${ratio}`} data-reveal="fade">
+            <span class="ph-tag">Photograph to be supplied</span>
+          </div>
+        )}
+        {d.placeholder && d.cover && <span class="ph-tag gcard__tag">Sample · placeholder photograph</span>}
+      </div>
+    )
+  }
+  <div class="gcard__text" data-reveal style={`--d:${delay + 150}ms`}>
+    <p class="gcard__meta">
+      <span>{gatheringKinds[d.kind]}</span>
+      {when && <span>{when}</span>}
+      {d.placeholder && !d.cover && <span class="ph-tag">Sample</span>}
+    </p>
+    <h4 class="gcard__title serif">{d.title}</h4>
+    {variant === 'lead' && d.summary && <p class="gcard__summary">{d.summary}</p>}
+    {
+      d.link && (
+        <p class="gcard__more">
+          <a class="link" href={d.link} target={external ? '_blank' : undefined} rel={external ? 'noopener' : undefined}>
+            Read more
+          </a>
+        </p>
+      )
+    }
+    {
+      ask && (
+        <p class="gcard__more">
+          <a class="link" href="/contact/">Ask about this gathering</a>
+        </p>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .gcard__media {
+    position: relative;
+  }
+  .gcard__open {
+    display: block;
+    width: 100%;
+    cursor: zoom-in;
+  }
+  .gcard__frame {
+    display: grid;
+    place-items: center;
+    aspect-ratio: var(--ratio);
+    padding: 1rem;
+    border-radius: var(--radius);
+    background: repeating-linear-gradient(135deg, rgb(27 26 24 / 0.07) 0 1px, transparent 1px 9px), #dccfb3;
+    color: var(--muted);
+    text-align: center;
+  }
+  .gcard__frame .ph-tag {
+    white-space: normal;
+    line-height: 1.4;
+    background: var(--sand-200);
+  }
+  .gcard__tag {
+    position: absolute;
+    left: clamp(0.75rem, 1.4vw, 1.25rem);
+    top: clamp(0.75rem, 1.4vw, 1.25rem);
+    z-index: 2;
+    padding: 0.45rem 0.75rem 0.43rem;
+    border-color: rgb(27 26 24 / 0.45);
+    background: rgb(245 240 230 / 0.94);
+    color: var(--charcoal-900);
+    opacity: 1;
+  }
+
+  .gcard__text {
+    margin-top: 1.1rem;
+  }
+  .gcard__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.9rem;
+    font-size: var(--step--1);
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    line-height: 1.3;
+    color: var(--muted);
+  }
+  .gcard__meta > span + span:not(.ph-tag)::before {
+    content: '';
+    display: inline-block;
+    width: 1.25rem;
+    height: 1px;
+    margin-right: 0.9rem;
+    vertical-align: middle;
+    background: currentColor;
+    opacity: 0.6;
+  }
+  .gcard__title {
+    margin-top: 0.6rem;
+    font-size: var(--step-2);
+    font-weight: 300;
+    line-height: 1.16;
+    letter-spacing: -0.014em;
+    text-wrap: balance;
+  }
+  .gcard__summary {
+    margin-top: 0.9rem;
+    max-width: 30rem;
+    color: var(--muted);
+  }
+  .gcard__more {
+    margin-top: 1.1rem;
+  }
+
+  /* Upcoming: the photograph and the words side by side */
+  .gcard--lead .gcard__title {
+    font-size: var(--step-3);
+    line-height: 1.06;
+    letter-spacing: -0.022em;
+  }
+  @media (min-width: 60rem) {
+    .gcard--lead {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: clamp(1rem, 2.4vw, 2.5rem);
+      align-items: end;
+    }
+    .gcard--lead .gcard__media {
+      grid-column: 1 / span 8;
+    }
+    .gcard--lead .gcard__text {
+      grid-column: 9 / span 4;
+      margin-top: 0;
+      padding-bottom: 0.25rem;
+    }
+    /* Without a photograph the words take the width they need */
+    .gcard--lead .gcard__text:first-child {
+      grid-column: 1 / span 8;
+    }
+  }
+</style>

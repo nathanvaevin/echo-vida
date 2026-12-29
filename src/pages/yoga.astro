@@ -1,211 +1,31 @@
 ---
+/**
+ * Yoga: an invitation to practise in Rupanco, in four parts.
+ *
+ *   1. The opening, with two ways in          components/yoga/YogaHero.astro
+ *   2. La Nave, the yoga shala                components/yoga/LaNave.astro
+ *   3. Retreats & gatherings                  components/yoga/Gatherings.astro
+ *   4. Join a retreat, or organise your own   components/yoga/Invitations.astro
+ *
+ * Photographs and film: data/yoga.ts. Gatherings: src/content/gatherings/.
+ */
 import Base from '../layouts/Base.astro';
-import PageHero from '../components/PageHero.astro';
-import Closing from '../components/Closing.astro';
-import Media from '../components/Media.astro';
-import type { ImageKey } from '../data/images';
-import { site } from '../data/site';
-
-const threads: { word: string; text: string }[] = [
-  { word: 'Movement', text: 'Slow enough to feel. Less about the shape of a posture than the sensation of being in it.' },
-  { word: 'Breath', text: 'The simplest practice there is, and the one that is always available.' },
-  { word: 'Awareness', text: 'Noticing what is already happening, without needing to change it.' },
-  { word: 'The body', text: 'Not a project to improve. A place to live.' },
-  { word: 'Nature', text: 'Mountain air, forest and water: practice here is never far from any of them.' },
-];
-const images: ImageKey[] = ['yogaA', 'yogaB'];
+import YogaHero from '../components/yoga/YogaHero.astro';
+import LaNave from '../components/yoga/LaNave.astro';
+import Gatherings from '../components/yoga/Gatherings.astro';
+import Invitations from '../components/yoga/Invitations.astro';
+import Lightbox from '../components/yoga/Lightbox.astro';
+import { yoga } from '../data/yoga';
 ---
 
 <Base
   title="Yoga"
-  description="Yoga at Echo Vida: movement, breath and awareness as part of a wider human experience, practised in the middle of nature in Rupanco, Chile."
-  image="heroYoga"
+  description="Yoga in Rupanco, Chile. Festivals, private classes and retreats take place here throughout the year: join one, or organise your own in La Nave, a yoga shala surrounded by nature."
+  image={yoga.hero.image}
 >
-  <PageHero
-    image="heroYoga"
-    label="Yoga"
-    intro="At Echo Vida, yoga is not a discipline apart. It is one more way of coming home to the body, in the middle of nature."
-  >
-    Movement, breath, <em>attention.</em>
-  </PageHero>
-
-  <section class="section" data-theme="ivory">
-    <div class="container grid threads">
-      <div class="threads__head">
-        <p class="label" data-reveal="fade">The practice</p>
-        <h2 class="h2" data-split>Five threads, <em>one practice.</em></h2>
-        <div class="threads__media">
-          <Media image={images[0]} ratio="4 / 5" reveal="mask" parallax="soft" sizes="(min-width: 60rem) 30vw, 100vw" />
-        </div>
-      </div>
-      <ol class="threads__list plain-list">
-        {
-          threads.map((t, i) => (
-            <li data-reveal style={`--d:${i * 70}ms`}>
-              <span class="threads__n">{String(i + 1).padStart(2, '0')}</span>
-              <h3 class="serif threads__word">{t.word}</h3>
-              <p class="muted">{t.text}</p>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
-
-  <section class="section breath" data-theme="forest" data-breath>
-    <div class="container breath__inner">
-      <p class="label label--plain" data-reveal="fade">Try it here</p>
-      <div class="breath__circle" aria-hidden="true"><span></span></div>
-      <p class="h2 breath__word" data-breath-word aria-live="polite">Three slow breaths</p>
-      <p class="muted breath__text" data-reveal>
-        Four counts in, a pause, six counts out. Nothing else to do for a moment.
-      </p>
-      <button class="btn" type="button">Begin</button>
-    </div>
-  </section>
-
-  <section class="section" data-theme="ivory">
-    <div class="container grid part">
-      <div class="part__media">
-        <Media image={images[1]} ratio="3 / 2" reveal="mask" parallax="soft" sizes="(min-width: 60rem) 55vw, 100vw" />
-      </div>
-      <div class="part__text stack">
-        <p class="label" data-reveal="fade">Part of a whole</p>
-        <p class="lede" data-reveal>
-          The practice does not end when the mat is rolled up. It carries on in the walk to the
-          water, in the meal afterwards, in the silence before sleep.
-        </p>
-        {
-          site.showPlaceholders && (
-            <div class="ph-note" data-reveal>
-              <span class="ph-tag">To be supplied</span>
-              <br />
-              Classes, times and teachers will be listed here once they are confirmed.
-            </div>
-          )
-        }
-        <p data-reveal><a class="link" href="/contact/">Ask about yoga</a></p>
-      </div>
-    </div>
-  </section>
-
-  <Closing image="closingYoga" label="Yoga" cta="Ask about yoga">
-    Begin where <em>you are.</em>
-  </Closing>
+  <YogaHero />
+  <LaNave />
+  <Gatherings />
+  <Invitations />
+  <Lightbox />
 </Base>
-
-<style>
-  .threads__head,
-  .threads__list {
-    grid-column: 1 / -1;
-  }
-  .threads__head .h2 {
-    margin-top: clamp(1.25rem, 2.5vw, 2rem);
-  }
-  .threads__media {
-    margin-top: clamp(2rem, 4vw, 3.5rem);
-    max-width: 26rem;
-  }
-  .threads__list {
-    margin-top: 3rem;
-    border-top: 1px solid var(--line);
-  }
-  .threads__list li {
-    display: grid;
-    grid-template-columns: 2.5rem 1fr;
-    gap: 0.4rem 0.5rem;
-    align-items: baseline;
-    padding-block: clamp(1.25rem, 2.6vw, 2.25rem);
-    border-bottom: 1px solid var(--line);
-  }
-  .threads__n {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    color: var(--accent);
-  }
-  .threads__word {
-    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.75rem);
-    line-height: 1.05;
-    letter-spacing: -0.025em;
-  }
-  .threads__list p {
-    grid-column: 2;
-    max-width: 30rem;
-  }
-  @media (min-width: 60rem) {
-    .threads__head {
-      grid-column: 1 / span 5;
-    }
-    .threads__list {
-      grid-column: 7 / span 6;
-      margin-top: 0;
-    }
-  }
-
-  /* Guided breath */
-  .breath__inner {
-    display: grid;
-    justify-items: center;
-    gap: 1.5rem;
-    text-align: center;
-  }
-  .breath__circle {
-    display: grid;
-    place-items: center;
-    width: min(60vw, 17rem);
-    aspect-ratio: 1;
-    margin-block: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 50%;
-  }
-  .breath__circle span {
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgb(214 196 161 / 0.55), rgb(214 196 161 / 0.12) 70%);
-    transform: scale(0.42);
-    transition: transform var(--phase-ms, 1200ms) var(--ease-calm);
-  }
-  .breath[data-phase='0'] .breath__circle span,
-  .breath[data-phase='1'] .breath__circle span {
-    transform: scale(1);
-  }
-  .breath[data-phase='2'] .breath__circle span {
-    transform: scale(0.42);
-  }
-  .breath__word {
-    font-style: italic;
-    min-height: 1.2em;
-  }
-  .breath__text {
-    max-width: 26rem;
-  }
-  .breath .btn {
-    margin-top: 0.5rem;
-    min-width: 10rem;
-  }
-  .breath .btn:hover,
-  .breath .btn:focus-visible {
-    color: var(--forest-900);
-  }
-
-  .part__media,
-  .part__text {
-    grid-column: 1 / -1;
-  }
-  .part__text {
-    margin-top: 2.5rem;
-    max-width: 30rem;
-  }
-  @media (min-width: 60rem) {
-    .part__media {
-      grid-column: 1 / span 7;
-    }
-    .part__text {
-      grid-column: 9 / span 4;
-      align-self: center;
-      margin-top: 0;
-    }
-  }
-</style>

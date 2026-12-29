@@ -91,6 +91,7 @@ void main() {
 type Instance = {
   host: HTMLElement;
   start: (burst?: boolean) => void;
+  drop: (x: number, y: number, strength: number) => void;
   destroy: () => void;
 };
 
@@ -286,6 +287,10 @@ function create(host: HTMLElement): Instance | undefined {
 
   return {
     host,
+    drop(x, y, strength) {
+      drop(x, y, strength);
+      schedule();
+    },
     start(burst = false) {
       started = true;
       previous = now();
@@ -319,6 +324,16 @@ export function startRipples(burst = false) {
     if (!instance.host.hasAttribute('data-ripple-wait')) continue;
     instance.host.removeAttribute('data-ripple-wait');
     instance.start(burst);
+  }
+}
+
+/**
+ * Lets one drop fall on a living image inside `scope`. `x` and `y` run from 0
+ * to 1 across the image, measured from its left and its top.
+ */
+export function rippleDrop(scope: Element, x: number, y: number, strength = 1.5) {
+  for (const instance of instances) {
+    if (scope.contains(instance.host)) instance.drop(x, 1 - y, strength);
   }
 }
 

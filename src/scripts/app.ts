@@ -9,6 +9,9 @@
 import { initSound } from './sound';
 import { initExperience } from './experience';
 
+// Tells the inline script in the layout that this file has arrived (see Base.astro).
+(window as unknown as { __echoReady?: boolean }).__echoReady = true;
+
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $$ = <T extends Element = HTMLElement>(sel: string, root: ParentNode = document) =>
   Array.from(root.querySelectorAll<T>(sel));
@@ -74,7 +77,7 @@ function initReveal() {
     else revealObserver.observe(el);
   }
   const show = () => requestAnimationFrame(() => first.forEach((el) => el.classList.add('is-in')));
-  if (document.documentElement.classList.contains('intro-on')) {
+  if (document.documentElement.matches('.intro-on, .opening-on')) {
     // The opening sequence is covering the page: wait until it starts to lift.
     let shown = false;
     const once = () => {
@@ -83,7 +86,7 @@ function initReveal() {
       show();
     };
     document.addEventListener('echo:intro-open', once, { once: true });
-    window.setTimeout(once, 7000);
+    window.setTimeout(once, 14000);
   } else {
     show();
   }
@@ -133,34 +136,6 @@ function initMenu() {
   menu.addEventListener('click', (e) => {
     if ((e.target as Element).closest('a')) setMenu(false);
   });
-}
-
-/* -- Sets of items where one is active at a time ---------------------------- */
-/* Used by the five dimensions and the human-experience list on the homepage. */
-function initSwitchers() {
-  for (const group of $$('[data-switch]')) {
-    const items = $$('[data-switch-item]', group);
-    const panels = $$('[data-switch-panel]', group);
-    const activate = (id: string | undefined) => {
-      if (!id) return;
-      group.dataset.active = id;
-      for (const item of items) {
-        const on = item.dataset.switchItem === id;
-        item.classList.toggle('is-active', on);
-        const control = item.matches('button') ? item : item.querySelector('button');
-        control?.setAttribute('aria-expanded', String(on));
-      }
-      for (const panel of panels) panel.classList.toggle('is-active', panel.dataset.switchPanel === id);
-    };
-    const hover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    for (const item of items) {
-      const id = item.dataset.switchItem;
-      if (hover) item.addEventListener('pointerenter', () => activate(id));
-      item.addEventListener('focusin', () => activate(id));
-      item.addEventListener('click', () => activate(id));
-    }
-    activate(group.dataset.active ?? items[0]?.dataset.switchItem);
-  }
 }
 
 /* -- Journal filter --------------------------------------------------------- */
@@ -263,45 +238,6 @@ function initForms() {
   }
 }
 
-/* -- Guided breath (Yoga page) ---------------------------------------------- */
-let breathTimer: number | undefined;
-function initBreath() {
-  window.clearTimeout(breathTimer);
-  const el = document.querySelector<HTMLElement>('[data-breath]');
-  if (!el) return;
-  const word = el.querySelector<HTMLElement>('[data-breath-word]')!;
-  const button = el.querySelector<HTMLButtonElement>('button')!;
-  const phases: [string, number][] = [
-    ['Breathe in', 4000],
-    ['Hold', 2000],
-    ['Breathe out', 6000],
-  ];
-  let running = false;
-  let index = 0;
-  const step = () => {
-    if (!running) return;
-    const [label, ms] = phases[index];
-    word.textContent = label;
-    el.dataset.phase = String(index);
-    el.style.setProperty('--phase-ms', `${ms}ms`);
-    index = (index + 1) % phases.length;
-    breathTimer = window.setTimeout(step, ms);
-  };
-  button.addEventListener('click', () => {
-    running = !running;
-    button.textContent = running ? 'Pause' : 'Begin';
-    el.classList.toggle('is-running', running);
-    window.clearTimeout(breathTimer);
-    if (running) {
-      index = 0;
-      step();
-    } else {
-      word.textContent = 'Three slow breaths';
-      delete el.dataset.phase;
-    }
-  });
-}
-
 /* -- Lightbox for galleries -------------------------------------------------- */
 function initLightbox() {
   const dialog = document.querySelector<HTMLDialogElement>('dialog[data-lightbox]');
@@ -327,12 +263,10 @@ document.addEventListener('astro:page-load', () => {
   initSplit();
   initReveal();
   initMenu();
-  initSwitchers();
   initFilters();
   initVideos();
   initMap();
   initForms();
-  initBreath();
   initLightbox();
   initSound();
   updateHeader();

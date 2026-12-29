@@ -1,0 +1,67 @@
+---
+/**
+ * The main picture of a space: its photograph, a tagged stand-in, a marked
+ * empty frame, or nothing at all (see ./state.ts for the rule).
+ */
+import Media from '../Media.astro';
+import Frame from './Frame.astro';
+import { mediaState, type SpaceData } from './state';
+
+interface Props {
+  space: SpaceData;
+  ratio?: string;
+  fill?: boolean;
+  sizes?: string;
+  reveal?: 'mask' | 'fade' | 'up' | false;
+  parallax?: boolean | 'soft';
+  class?: string;
+}
+const { space, ratio, fill = false, sizes, reveal = false, parallax = false, class: className } = Astro.props;
+const state = mediaState(space);
+---
+
+{
+  state === 'photo' && (
+    <div class:list={['smedia', fill && 'smedia--fill', className]}>
+      <Media
+        image={space.image!}
+        alt={space.imageAlt ?? ''}
+        ratio={fill ? undefined : ratio}
+        fill={fill}
+        sizes={sizes}
+        focus={space.imageFocus}
+        reveal={reveal}
+        parallax={parallax}
+      />
+      {space.imageStandIn && <span class="ph-tag smedia__tag">Placeholder · not {space.title}</span>}
+    </div>
+  )
+}
+{state === 'frame' && <Frame name={space.title} ratio={fill ? undefined : ratio} fill={fill} class={className} />}
+
+<style>
+  .smedia {
+    position: relative;
+  }
+  .smedia--fill {
+    position: absolute;
+    inset: 0;
+  }
+  .smedia__tag {
+    position: absolute;
+    left: clamp(0.75rem, 1.6vw, 1.5rem);
+    bottom: clamp(0.75rem, 1.6vw, 1.5rem);
+    z-index: 2;
+    max-width: calc(100% - 1.5rem);
+    padding: 0.45rem 0.75rem 0.42rem;
+    border-color: rgb(245 240 230 / 0.5);
+    border-radius: 1rem;
+    color: var(--ivory-100);
+    background: rgb(17 26 20 / 0.58);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    white-space: normal;
+    line-height: 1.35;
+    opacity: 1;
+  }
+</style>

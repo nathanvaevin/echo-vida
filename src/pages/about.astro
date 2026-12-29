@@ -1,7 +1,7 @@
 ---
 /**
  * About. Only confirmed facts are stated: Amrita Zen is the sanctuary in
- * Rupanco, Chile; Echo Vida is its public-facing message; Gianpiero Marini
+ * Rupanco, Chile; Echo Vida is its public-facing voice; Gianpiero Marini
  * (Piero) is the founder. Everything else waits, visibly, to be supplied.
  */
 import Base from '../layouts/Base.astro';
@@ -16,7 +16,7 @@ const { sanctuary, founder } = site;
 
 <Base
   title="About"
-  description={`${sanctuary.name} is the house. ${site.name} is the message. The story of a sanctuary in ${sanctuary.place}, ${sanctuary.country}, and the philosophy that grew there.`}
+  description={`${site.name} is the voice of ${sanctuary.name}. The story of a sanctuary in ${sanctuary.place}, ${sanctuary.country}, and the philosophy that grew there.`}
   image="heroAbout"
 >
   <PageHero
@@ -24,7 +24,7 @@ const { sanctuary, founder } = site;
     label="About"
     intro={`A sanctuary in ${sanctuary.place}, ${sanctuary.country}, and the idea that grew there.`}
   >
-    A house, <em>and its message.</em>
+    A place, <em>and its voice.</em>
   </PageHero>
 
   <section class="section" data-theme="ivory">

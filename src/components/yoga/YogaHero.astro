@@ -1,0 +1,232 @@
+---
+/**
+ * Opening of the Yoga page: the picture, one sentence, and two ways in.
+ *
+ * Built on the same frame as components/PageHero.astro (and named like it, so
+ * the shared hero scene treats it the same way), with the two options added.
+ * The picture is a still from data/images.ts, or a silent film when
+ * `yoga.hero.video.src` is set in data/yoga.ts.
+ *
+ * The first option points further down this same page, so it carries
+ * `data-astro-reload`: the page router then leaves it to the browser and to
+ * the smooth scrolling, which otherwise undo each other.
+ */
+import { getImage } from 'astro:assets';
+import Media from '../Media.astro';
+import { images, type ImageEntry } from '../../data/images';
+import { site } from '../../data/site';
+import { yoga } from '../../data/yoga';
+
+const { image, video } = yoga.hero;
+const still: ImageEntry = images[image];
+const poster = video.src
+  ? (await getImage({ src: still.src, width: 1920, format: 'webp', quality: 64 })).src
+  : undefined;
+---
+
+<section class="phero yhero grain" data-theme="forest">
+  {
+    video.src ? (
+      <figure class="media media--fill" style={still.focus ? `--focus:${still.focus}` : undefined}>
+        <video data-yoga-film muted loop playsinline preload="metadata" poster={poster} aria-hidden="true" tabindex="-1">
+          <source src={video.src} type={video.type} />
+        </video>
+      </figure>
+    ) : (
+      <Media image={image} fill drift ripple={0.2} loading="eager" sizes="(orientation: portrait) 170vw, 100vw" />
+    )
+  }
+  <div class="phero__shade" aria-hidden="true"></div>
+  <div class="phero__inner container">
+    <p class="label" data-reveal="fade">Yoga · {site.sanctuary.place}, {site.sanctuary.country}</p>
+    <div class="phero__row">
+      <h1 class="h1 phero__title" data-split>Yoga in the heart of <em>Patagonia.</em></h1>
+      <div class="phero__intro" data-reveal style="--d:450ms">
+        <p class="lede">
+          Yoga festivals, private classes and dedicated retreats take
+          place in {site.sanctuary.place} throughout the year.
+        </p>
+        <p>
+          Whether you wish to join an existing experience or organise your own
+          retreat, {site.name} offers a beautiful environment to practise, learn and connect.
+        </p>
+      </div>
+    </div>
+
+    <nav class="yhero__ways" aria-label="Two ways in">
+      <a class="yhero__way" href="#gatherings" data-astro-reload data-reveal style="--d:650ms">
+        <span class="yhero__n">01</span>
+        <span class="yhero__t serif">Explore upcoming and past retreats</span>
+        <span class="yhero__arrow yhero__arrow--down" aria-hidden="true"></span>
+      </a>
+      <a class="yhero__way" href="/contact/" data-reveal style="--d:750ms">
+        <span class="yhero__n">02</span>
+        <span class="yhero__t serif">Organise your own yoga retreat</span>
+        <span class="yhero__arrow" aria-hidden="true"></span>
+      </a>
+    </nav>
+  </div>
+</section>
+
+<script>
+  // The film, when there is one, only plays while it is on screen and never
+  // when the visitor has asked for reduced motion: its poster stays instead.
+  let film: HTMLVideoElement | null = null;
+  let watcher: IntersectionObserver | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    film = document.querySelector<HTMLVideoElement>('[data-yoga-film]');
+    if (!film || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const video = film;
+    video.muted = true;
+    const play = () => void video.play().catch(() => {});
+    if (!('IntersectionObserver' in window)) return play();
+    watcher = new IntersectionObserver(([entry]) => (entry.isIntersecting ? play() : video.pause()));
+    watcher.observe(video);
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    watcher?.disconnect();
+    watcher = undefined;
+    film?.pause();
+    film = null;
+  });
+</script>
+
+<style>
+  .phero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: 100svh;
+    overflow: hidden;
+    --bg: var(--forest-900);
+  }
+  .phero__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(to top, rgb(12 18 14 / 0.9) 0%, rgb(12 18 14 / 0.56) 44%, rgb(12 18 14 / 0) 82%),
+      linear-gradient(to bottom, rgb(12 18 14 / 0.55) 0%, rgb(12 18 14 / 0) 30%);
+  }
+  .phero__inner {
+    position: relative;
+    z-index: 4;
+    padding-top: calc(var(--header-h) + 4rem);
+    padding-bottom: clamp(1.75rem, 3.5vw, 3rem);
+  }
+  .phero .label {
+    color: rgb(245 240 230 / 0.8);
+    margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .phero__row {
+    display: grid;
+    gap: 1.75rem 4rem;
+    align-items: end;
+  }
+  .phero__title {
+    max-width: 12ch;
+    font-size: clamp(2.9rem, 1.6rem + 6vw, 7.25rem);
+    line-height: 0.96;
+  }
+  .phero__intro {
+    display: grid;
+    gap: 0.9rem;
+    max-width: 31rem;
+    color: rgb(245 240 230 / 0.78);
+  }
+  .phero__intro .lede {
+    color: rgb(245 240 230 / 0.94);
+  }
+
+  /* Two ways in: a pair of quiet doors along the foot of the picture */
+  .yhero__ways {
+    display: grid;
+    margin-top: clamp(2rem, 4.5vw, 4rem);
+  }
+  .yhero__way {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: clamp(0.9rem, 1.6vw, 1.5rem);
+    padding-block: clamp(1rem, 1.6vw, 1.4rem);
+    border-top: 1px solid rgb(245 240 230 / 0.28);
+    color: var(--ivory-100);
+  }
+  /* The rule brightens from the left as the door is approached */
+  .yhero__way::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 1px;
+    background: var(--ivory-100);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.9s var(--ease-out);
+  }
+  .yhero__way:hover::before,
+  .yhero__way:focus-visible::before {
+    transform: scaleX(1);
+  }
+  .yhero__n {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: rgb(245 240 230 / 0.62);
+  }
+  .yhero__t {
+    font-size: clamp(1.2rem, 1.05rem + 0.75vw, 1.7rem);
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+    transition: transform 0.9s var(--ease-out);
+  }
+  .yhero__way:hover .yhero__t,
+  .yhero__way:focus-visible .yhero__t {
+    transform: translateX(0.4rem);
+  }
+  .yhero__arrow {
+    width: 2rem;
+    height: 0.65rem;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h28M24 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h28M24 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    opacity: 0.75;
+    transition:
+      translate 0.9s var(--ease-out),
+      opacity 0.6s var(--ease-out);
+  }
+  .yhero__arrow--down {
+    rotate: 90deg;
+  }
+  .yhero__way:hover .yhero__arrow,
+  .yhero__way:focus-visible .yhero__arrow {
+    translate: 0.4rem 0;
+    opacity: 1;
+  }
+  .yhero__way:hover .yhero__arrow--down,
+  .yhero__way:focus-visible .yhero__arrow--down {
+    translate: 0 0.3rem;
+  }
+
+  @media (min-width: 48rem) {
+    .yhero__ways {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: clamp(1.5rem, 4vw, 4rem);
+    }
+  }
+  @media (min-width: 60rem) {
+    .phero__row {
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+    .phero__intro {
+      justify-self: end;
+      padding-bottom: 0.6rem;
+    }
+  }
+</style>

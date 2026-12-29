@@ -2,8 +2,8 @@ import type { ImageKey } from './images';
 
 /**
  * The five dimensions: the recurring visual and conceptual language of the site.
- * Each has a glyph (components/DimensionGlyph.astro), an image slot and its own
- * motion behaviour (see `.dim--<id>` in components/home/Dimensions.astro).
+ * Each has a glyph (components/DimensionGlyph.astro), an image and its own way
+ * of arriving on the homepage (components/home/Dimensions.astro).
  */
 export type DimensionId = 'water' | 'earth' | 'fire' | 'air' | 'silence';
 
@@ -16,7 +16,21 @@ export type Dimension = {
   found: string;
   /** One short editorial paragraph. */
   text: string;
+  /** The place the dimension arrives at. */
   image: ImageKey;
+  /**
+   * The picture it arrives through on the homepage: wind in the flowers
+   * before the view, a hand in the soil before the mountains.
+   */
+  lead?: ImageKey;
+  /**
+   * A film to play in place of `image` on the homepage, e.g.
+   * '/video/valhalla.mp4' (put the file in public/video/). It should be short,
+   * silent and loop cleanly; `image` remains its poster and its fallback.
+   */
+  video?: string;
+  /** A named place shown beside the picture, e.g. 'Valhalla'. */
+  place?: string;
 };
 
 export const dimensions: Dimension[] = [
@@ -24,33 +38,37 @@ export const dimensions: Dimension[] = [
     id: 'water',
     name: 'Water',
     qualities: ['Movement', 'Renewal', 'Contrast'],
-    found: 'Heated pools · Cold mountain water · The lake',
-    text: 'Warm pools under open sky, cold pools fed by the mountain, and the lake beyond. Step in, and the body remembers it is alive.',
+    found: 'Natural hot springs · Icy mountain pools · The lake',
+    text: 'One drop, and then the whole lake. Natural hot springs, icy mountain pools and open water: step in, and the body remembers it is alive.',
     image: 'dimWater',
   },
   {
     id: 'earth',
     name: 'Earth',
     qualities: ['Grounding', 'Connection', 'Stability'],
-    found: 'Mountains · Volcanoes · Forest · Wildlife',
-    text: 'Volcanoes on the horizon, forest all around, and ground that has been here far longer than we have. It asks nothing, and steadies everything.',
+    found: 'Ancient forest · Volcanoes · Mountains',
+    text: 'Put a hand in the soil, then look up: ancient forest, volcanoes, and ground that has been here far longer than we have. It asks nothing, and steadies everything.',
     image: 'dimEarth',
+    lead: 'dimEarthLead',
   },
   {
     id: 'fire',
     name: 'Fire',
     qualities: ['Warmth', 'Transformation', 'Community'],
-    found: 'Fireplaces · Evenings together',
-    text: 'A fire, a circle of people, an evening with nowhere else to be. Warmth is easier to share than to explain.',
+    found: 'Temazcal · Evening hearths',
+    text: 'The fire of the temazcal, a circle of people, an evening with nowhere else to be. Warmth is easier to share than to explain.',
     image: 'dimFire',
+    lead: 'dimFireLead',
   },
   {
     id: 'air',
     name: 'Air',
     qualities: ['Space', 'Freedom', 'Breath'],
     found: 'Mountain air · Open horizons',
-    text: 'Fresh mountain air and a wide horizon. Room to breathe fully, and to see things from a little further away.',
+    text: 'A gust through the flowers, clean mountain air and a wide horizon. Room to breathe fully, and to see things from a little further away.',
     image: 'dimAir',
+    lead: 'dimAirLead',
+    place: 'Valhalla',
   },
   {
     id: 'silence',
@@ -66,3 +84,6 @@ export const dimensionById = Object.fromEntries(dimensions.map((d) => [d.id, d])
   DimensionId,
   Dimension
 >;
+
+/** The order the homepage moves through them: a drop, a gust, a flame, a hand in the earth, then stillness. */
+export const dimensionJourney: DimensionId[] = ['water', 'air', 'fire', 'earth', 'silence'];

@@ -1,0 +1,182 @@
+---
+/**
+ * "And all around them": the natural places that surround the buildings, in
+ * one quiet band. Each is a `kind: nature` entry of the spaces collection.
+ * A row to swipe on a phone, a staggered line of pictures on a wide screen.
+ */
+import Media from '../Media.astro';
+import DimensionGlyph from '../DimensionGlyph.astro';
+import { dimensionById } from '../../data/dimensions';
+import { site } from '../../data/site';
+import { showPlaceholders, type Space } from './state';
+
+interface Props {
+  places: Space[];
+}
+const { places } = Astro.props;
+---
+
+<section class="around" data-theme="ivory" data-rise id="around">
+  <div class="container">
+    <header class="around__head grid">
+      <p class="label around__label" data-reveal="fade">The surroundings</p>
+      <h2 class="h2 around__title" data-split>And all around them, <em>the place itself.</em></h2>
+    </header>
+
+    <ul class="around__list plain-list" style={`--count:${places.length}`}>
+      {
+        places.map(({ data: d }, i) => (
+          <li class="spot">
+            {d.image && (
+              <div class="spot__media">
+                <Media
+                  image={d.image}
+                  alt={d.imageAlt ?? ''}
+                  ratio="3 / 4"
+                  focus={d.imageFocus}
+                  reveal="mask"
+                  delay={i * 110}
+                  sizes="(min-width: 60rem) 20vw, 62vw"
+                />
+              </div>
+            )}
+            <div class="spot__text" data-reveal style={`--d:${i * 110 + 200}ms`}>
+              {d.dimension && (
+                <p class="spot__dim">
+                  <DimensionGlyph id={d.dimension} size="1.15rem" />
+                  {dimensionById[d.dimension].name}
+                </p>
+              )}
+              <h3 class="spot__name serif">{d.title}</h3>
+              {d.summary && <p class="spot__line">{d.summary}</p>}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+
+    {
+      showPlaceholders && (
+        <p class="caption around__note" data-reveal="fade">
+          <span class="ph-tag">Placeholder photography</span>
+          <span>
+            These images show landscapes of southern Chile and elsewhere, not {site.sanctuary.name}{' '}
+            itself. They will be replaced by photographs of the place.
+          </span>
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  .around {
+    position: relative;
+    padding-block: calc(var(--section) * 0.8);
+  }
+  .around__label,
+  .around__title {
+    grid-column: 1 / -1;
+  }
+  .around__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 16ch;
+  }
+
+  /* A row to swipe */
+  .around__list {
+    display: flex;
+    gap: clamp(0.9rem, 2vw, 1.75rem);
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .around__list::-webkit-scrollbar {
+    display: none;
+  }
+  .spot {
+    flex: none;
+    width: min(62vw, 17rem);
+    scroll-snap-align: start;
+  }
+  .spot__media {
+    overflow: hidden;
+    border-radius: var(--radius);
+  }
+  .spot__media :global(img) {
+    transition: transform 2s var(--ease-out);
+  }
+  .spot:hover .spot__media :global(.is-in img) {
+    transform: scale(1.05);
+  }
+  .spot__text {
+    margin-top: 1.1rem;
+  }
+  .spot__dim {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .spot__name {
+    margin-top: 0.55rem;
+    font-size: clamp(1.4rem, 1.2rem + 0.8vw, 1.9rem);
+    font-weight: 300;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+  }
+  .spot__line {
+    margin-top: 0.45rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .around__note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    max-width: 46rem;
+    line-height: 1.5;
+  }
+
+  /* A staggered line of pictures */
+  @media (min-width: 60rem) {
+    .around__title {
+      grid-column: 1 / span 9;
+    }
+    .around__list {
+      display: grid;
+      grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+      align-items: start;
+      margin-inline: 0;
+      padding-inline: 0;
+      overflow: visible;
+    }
+    .spot {
+      width: auto;
+      transition: opacity 0.9s var(--ease-out);
+    }
+    @media (hover: hover) {
+      .around__list:hover .spot:not(:hover) {
+        opacity: 0.45;
+      }
+    }
+    .spot:nth-child(even) {
+      margin-top: clamp(2.5rem, 5vw, 5rem);
+    }
+    .spot:nth-child(3n) {
+      margin-top: clamp(1rem, 2vw, 2rem);
+    }
+  }
+</style>

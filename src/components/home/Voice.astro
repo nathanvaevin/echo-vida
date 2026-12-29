@@ -1,0 +1,144 @@
+---
+/**
+ * Echo Vida is the voice of Amrita Zen: where the sanctuary comes from, in
+ * the words supplied for it, beside a portrait of its founder.
+ *
+ * The portrait is set in data/images.ts (`founderPortrait`). Until one is
+ * supplied an empty, clearly marked frame is shown.
+ */
+import Media from '../Media.astro';
+import { site } from '../../data/site';
+import { founderPortrait } from '../../data/images';
+
+const { sanctuary, founder } = site;
+---
+
+<section class="section voice" data-theme="ivory">
+  <div class="container grid">
+    <header class="voice__head">
+      <p class="label" data-reveal="fade">{sanctuary.name} · {sanctuary.place}, {sanctuary.country}</p>
+      <h2 class="h1 voice__title" data-split>
+        {site.name} is the voice of <em>{sanctuary.name}.</em>
+      </h2>
+    </header>
+
+    <figure class="voice__portrait" data-reveal>
+      {
+        founderPortrait ? (
+          <Media image={founderPortrait.src} alt={founderPortrait.alt} ratio="4 / 5" focus={founderPortrait.focus} parallax="soft" sizes="(min-width: 60rem) 30vw, 100vw" />
+        ) : (
+          <div class="voice__frame">
+            {site.showPlaceholders && <span class="ph-tag">Portrait to be supplied</span>}
+          </div>
+        )
+      }
+      <figcaption class="voice__caption">
+        <span class="serif">{founder.name}</span>
+        <span>Founder of {sanctuary.name}</span>
+      </figcaption>
+    </figure>
+
+    <div class="voice__text stack">
+      <p class="lede" data-reveal>
+        For decades, {sanctuary.name} has touched the lives of many.
+      </p>
+      <p data-reveal style="--d:80ms">
+        It was born from the vision of Anandaji, a movement that grew from the teachings and work
+        of Amrit Singh. What started as a journey into yoga, meditation, spirituality and human
+        development gradually evolved into a community. Over the years, Anandaji became a place of
+        learning, healing, connection and transformation, bringing together people from different
+        backgrounds through retreats, gatherings and shared experiences.
+      </p>
+      <p data-reveal style="--d:160ms">
+        Building upon this legacy, {founder.name} carried the vision forward and established{' '}
+        {sanctuary.name} in the beautiful surroundings of {sanctuary.place}, {sanctuary.country}.
+        Today it is a sanctuary dedicated to reconnecting people with themselves, with nature and
+        with life. Through yoga, meditation, temazcal, psychology, art and conscious living, it
+        offers a space to slow down, rediscover balance and explore new possibilities.
+      </p>
+      <p class="voice__last serif" data-reveal style="--d:240ms">
+        More than a destination, {sanctuary.name} is the continuation of a journey that has touched
+        many lives, and continues to inspire human transformation.
+      </p>
+      <p class="voice__links" data-reveal style="--d:320ms">
+        <a class="link" href="/therapies/">Explore the therapies</a>
+        <a class="link" href="/spaces/">Enter the spaces</a>
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .voice__head,
+  .voice__portrait,
+  .voice__text {
+    grid-column: 1 / -1;
+  }
+  .voice__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    max-width: 14ch;
+  }
+  .voice__portrait {
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+    max-width: 26rem;
+  }
+  .voice__frame {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 5;
+    border-radius: var(--radius);
+    background: repeating-linear-gradient(135deg, rgb(27 26 24 / 0.06) 0 1px, transparent 1px 9px), var(--sand-200);
+    color: var(--muted);
+  }
+  .voice__frame .ph-tag {
+    background: var(--ivory-100);
+  }
+  .voice__caption {
+    display: grid;
+    gap: 0.15rem;
+    margin-top: 1rem;
+    font-size: var(--step--1);
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .voice__caption .serif {
+    font-size: var(--step-1);
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+  .voice__text {
+    margin-top: clamp(2rem, 5vw, 3rem);
+    max-width: 38rem;
+    --stack: 1.35rem;
+  }
+  .voice__text p:not(.lede):not(.voice__last):not(.voice__links) {
+    color: var(--muted);
+  }
+  .voice__last {
+    padding-top: 1.35rem;
+    border-top: 1px solid var(--line);
+    font-size: var(--step-1);
+    font-style: italic;
+    line-height: 1.4;
+  }
+  .voice__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 2.5rem;
+    padding-top: 0.5rem;
+  }
+  @media (min-width: 60rem) {
+    .voice__head {
+      grid-column: 1 / span 9;
+    }
+    .voice__portrait {
+      grid-column: 1 / span 4;
+      max-width: none;
+    }
+    .voice__text {
+      grid-column: 6 / span 7;
+      margin-top: clamp(2.5rem, 6vw, 5rem);
+      align-self: center;
+    }
+  }
+</style>

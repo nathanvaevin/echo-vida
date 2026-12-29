@@ -1,0 +1,378 @@
+---
+/**
+ * An understated gallery: one row of photographs that can be dragged, swiped
+ * or scrolled sideways, each opening large (see ./Lightbox.astro).
+ *
+ * It takes any number of photographs. With none, it shows a short strip of
+ * marked empty frames while placeholders are on (`site.showPlaceholders`), and nothing at all
+ * once placeholders are switched off.
+ *
+ * Without JavaScript the row is an ordinary sideways scroller.
+ */
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Media from '../Media.astro';
+import Frame from './Frame.astro';
+import { showPlaceholders } from './state';
+
+interface Props {
+  /** The space the photographs belong to, e.g. "La Cocina". */
+  name: string;
+  photos: { image: ImageMetadata; alt?: string; caption?: string }[];
+  title?: string;
+  /** What is still to come, shown beside the empty frames. */
+  pending?: string;
+  /** Shapes of the empty frames (CSS aspect-ratios). */
+  frames?: string[];
+}
+const { name, photos, title = 'Photographs', pending, frames = ['4 / 5', '3 / 2', '1 / 1'] } = Astro.props;
+
+const shots = await Promise.all(
+  photos.map(async (p) => ({
+    ...p,
+    large: (await getImage({ src: p.image, width: Math.min(2000, p.image.width), quality: 80 })).src,
+    alt: p.alt ?? p.caption ?? `${name}: photograph`,
+  })),
+);
+const empty = shots.length === 0;
+const visible = !empty || showPlaceholders;
+---
+
+{
+  visible && (
+    <div class:list={['gal', empty && 'gal--empty']} data-gallery>
+      <div class="container gal__head" data-reveal="fade">
+        <p class="gal__title caps">{title}</p>
+        {empty ? (
+          <p class="gal__pending">
+            <span class="ph-tag">To be supplied</span>
+            <span>{pending ?? `Photographs of ${name} will be shown here.`}</span>
+          </p>
+        ) : (
+          <p class="gal__count">
+            {shots.length} {shots.length === 1 ? 'photograph' : 'photographs'}
+          </p>
+        )}
+        {!empty && (
+          <div class="gal__nav" data-gallery-nav hidden>
+            <button type="button" class="gal__arrow gal__arrow--prev" data-gallery-prev aria-label={`${title}: earlier photographs`} />
+            <button type="button" class="gal__arrow" data-gallery-next aria-label={`${title}: more photographs`} />
+          </div>
+        )}
+      </div>
+
+      <ul class="gal__rail plain-list" data-gallery-rail data-stagger>
+        {empty
+          ? frames.map((ratio, i) => (
+              <li class="gal__item" style={`--ar:${ratio}`}>
+                <Frame name={name} n={i + 1} size="small" />
+              </li>
+            ))
+          : shots.map((shot) => (
+              <li class="gal__item" style={`--ar:${shot.image.width} / ${shot.image.height}`}>
+                <button
+                  type="button"
+                  class="gal__open"
+                  data-lightbox-src={shot.large}
+                  data-lightbox-alt={shot.alt}
+                  data-lightbox-caption={[name, shot.caption].filter(Boolean).join(' — ')}
+                  data-cursor-label="View"
+                  aria-label={`View larger: ${shot.caption ?? shot.alt}`}
+                >
+                  <Media image={shot.image} alt={shot.alt} sizes="(min-width: 60rem) 40vw, 86vw" />
+                </button>
+                {shot.caption && <p class="gal__cap">{shot.caption}</p>}
+              </li>
+            ))}
+      </ul>
+
+      {!empty && (
+        <div class="container">
+          <div class="gal__bar" data-gallery-bar hidden aria-hidden="true">
+            <span />
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+<style>
+  .gal {
+    --h: clamp(17rem, 34vw, 29rem);
+    margin-top: clamp(3.5rem, 8vw, 7rem);
+  }
+  .gal--empty {
+    --h: clamp(8.5rem, 15vw, 13rem);
+  }
+  .gal__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem clamp(1.25rem, 3vw, 2.5rem);
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  .gal__count,
+  .gal__pending {
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .gal__pending {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    line-height: 1.5;
+  }
+  .gal__nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+  .gal__arrow {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    transition:
+      background-color var(--dur) var(--ease-out),
+      color var(--dur) var(--ease-out),
+      opacity var(--dur) var(--ease-out);
+  }
+  .gal__arrow::before {
+    content: '';
+    width: 1.1rem;
+    height: 0.6rem;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h16M12 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h16M12 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  .gal__arrow--prev::before {
+    transform: scaleX(-1);
+  }
+  .gal__arrow:hover,
+  .gal__arrow:focus-visible {
+    background: var(--fg);
+    color: var(--bg);
+  }
+  .gal__arrow[disabled] {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  /* The row runs from the page margin to the edge of the screen */
+  .gal__rail {
+    --edge: max(var(--gutter), calc((100% - var(--max)) / 2));
+    display: flex;
+    gap: clamp(0.75rem, 1.6vw, 1.5rem);
+    margin-top: clamp(1.25rem, 2.6vw, 2.25rem);
+    padding-inline: var(--edge);
+    scroll-padding-inline: var(--edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .gal__rail::-webkit-scrollbar {
+    display: none;
+  }
+  @media (hover: none) {
+    .gal__rail {
+      scroll-snap-type: x proximity;
+    }
+    .gal__item {
+      scroll-snap-align: start;
+    }
+  }
+  .gal__rail:global(.is-grabbable) {
+    cursor: grab;
+  }
+  .gal__rail:global(.is-dragging) {
+    cursor: grabbing;
+    user-select: none;
+  }
+  .gal__rail:global(.is-dragging) .gal__open {
+    pointer-events: none;
+  }
+  .gal__item {
+    flex: none;
+    width: min(calc(var(--h) * (var(--ar))), 86vw);
+  }
+  .gal__open,
+  .gal__item :global(.frame) {
+    display: block;
+    width: 100%;
+    height: var(--h);
+  }
+  .gal__item :global(.frame) {
+    display: grid;
+  }
+  .gal__open {
+    overflow: hidden;
+    border-radius: var(--radius);
+    cursor: zoom-in;
+  }
+  .gal__rail:global(.is-grabbable) .gal__open {
+    cursor: inherit;
+  }
+  .gal__open :global(.media) {
+    width: 100%;
+    height: 100%;
+  }
+  .gal__open :global(img) {
+    transition: transform 1.8s var(--ease-out);
+  }
+  .gal__open:hover :global(img),
+  .gal__open:focus-visible :global(img) {
+    transform: scale(1.05);
+  }
+  .gal__cap {
+    margin-top: 0.7rem;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+
+  /* Where you are in the row */
+  .gal__bar {
+    position: relative;
+    height: 1px;
+    margin-top: clamp(1.25rem, 2.4vw, 2rem);
+    background: var(--line);
+  }
+  .gal__bar span {
+    position: absolute;
+    left: 0;
+    top: -1px;
+    width: 100%;
+    height: 3px;
+    background: var(--fg);
+    transform-origin: left;
+    transform: translateX(calc(var(--at, 0) * (100% - var(--size, 0.3) * 100%))) scaleX(var(--size, 0.3));
+  }
+</style>
+
+<script>
+  /**
+   * Makes every gallery row draggable with a mouse, adds the arrows and the
+   * position line when a row is wider than the screen.
+   */
+  let cleanups: (() => void)[] = [];
+
+  function initRails() {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    for (const gallery of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+      const rail = gallery.querySelector<HTMLElement>('[data-gallery-rail]');
+      if (!rail) continue;
+      const nav = gallery.querySelector<HTMLElement>('[data-gallery-nav]');
+      const bar = gallery.querySelector<HTMLElement>('[data-gallery-bar]');
+      const prev = gallery.querySelector<HTMLButtonElement>('[data-gallery-prev]');
+      const next = gallery.querySelector<HTMLButtonElement>('[data-gallery-next]');
+
+      const update = () => {
+        const max = rail.scrollWidth - rail.clientWidth;
+        const scrollable = max > 8;
+        if (nav) nav.hidden = !scrollable;
+        if (bar) {
+          bar.hidden = !scrollable;
+          bar.style.setProperty('--size', String(Math.min(1, rail.clientWidth / rail.scrollWidth)));
+          bar.style.setProperty('--at', String(scrollable ? rail.scrollLeft / max : 0));
+        }
+        if (prev) prev.disabled = rail.scrollLeft <= 2;
+        if (next) next.disabled = rail.scrollLeft >= max - 2;
+        rail.classList.toggle('is-grabbable', scrollable && fine);
+      };
+      const step = (direction: number) =>
+        rail.scrollBy({ left: direction * rail.clientWidth * 0.72, behavior: reduced ? 'auto' : 'smooth' });
+      const onPrev = () => step(-1);
+      const onNext = () => step(1);
+      prev?.addEventListener('click', onPrev);
+      next?.addEventListener('click', onNext);
+      rail.addEventListener('scroll', update, { passive: true });
+      const resize = new ResizeObserver(update);
+      resize.observe(rail);
+      cleanups.push(() => resize.disconnect());
+      update();
+
+      if (!fine) continue;
+
+      // Drag with the mouse, with a little momentum on release
+      let down = false;
+      let moved = false;
+      let startX = 0;
+      let startLeft = 0;
+      let lastX = 0;
+      let lastT = 0;
+      let velocity = 0;
+      let glide = 0;
+      const onDown = (e: PointerEvent) => {
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        if (rail.scrollWidth - rail.clientWidth <= 8) return;
+        down = true;
+        moved = false;
+        startX = lastX = e.clientX;
+        startLeft = rail.scrollLeft;
+        lastT = performance.now();
+        velocity = 0;
+        cancelAnimationFrame(glide);
+      };
+      const onMove = (e: PointerEvent) => {
+        if (!down) return;
+        const dx = e.clientX - startX;
+        if (!moved && Math.abs(dx) < 5) return;
+        moved = true;
+        rail.classList.add('is-dragging');
+        rail.scrollLeft = startLeft - dx;
+        const now = performance.now();
+        if (now > lastT) velocity = (e.clientX - lastX) / (now - lastT);
+        lastX = e.clientX;
+        lastT = now;
+      };
+      const onUp = () => {
+        if (!down) return;
+        down = false;
+        rail.classList.remove('is-dragging');
+        if (!moved || reduced) return;
+        let v = velocity * 16;
+        const drift = () => {
+          v *= 0.94;
+          rail.scrollLeft -= v;
+          if (Math.abs(v) > 0.4) glide = requestAnimationFrame(drift);
+        };
+        glide = requestAnimationFrame(drift);
+      };
+      // A drag must not open the photograph it started on
+      const onClick = (e: MouseEvent) => {
+        if (!moved) return;
+        moved = false;
+        e.preventDefault();
+        e.stopPropagation();
+      };
+      const onDragStart = (e: DragEvent) => e.preventDefault();
+      rail.addEventListener('pointerdown', onDown);
+      rail.addEventListener('click', onClick, true);
+      rail.addEventListener('dragstart', onDragStart);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+      cleanups.push(() => {
+        cancelAnimationFrame(glide);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initRails);
+  document.addEventListener('astro:before-swap', () => {
+    cleanups.forEach((fn) => fn());
+    cleanups = [];
+  });
+</script>

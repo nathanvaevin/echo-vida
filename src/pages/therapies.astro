@@ -1,216 +1,32 @@
 ---
 /**
- * Therapies. Entries come from src/content/therapies — one file per therapy.
- * No treatment, practitioner or outcome is described unless supplied.
+ * Therapies: different paths, one intention.
+ *
+ *   1. Opening      a full-screen picture (or film) and a short invitation
+ *   2. Explorer     the six categories, opened one at a time into their practices
+ *   3. Philosophy   there is no single path back to yourself
+ *   4. Closing      an invitation to enquire
+ *
+ * Words and pictures for the page: src/data/therapies.ts.
+ * Categories and practices: src/content/therapies (one file per category).
+ * Nothing is described beyond what has been supplied: no outcomes, prices,
+ * durations or practitioners.
  */
-import { render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import PageHero from '../components/PageHero.astro';
 import Closing from '../components/Closing.astro';
-import Media from '../components/Media.astro';
-import { getOrdered } from '../lib/content';
+import Opening from '../components/therapies/Opening.astro';
+import Explorer from '../components/therapies/Explorer.astro';
+import Philosophy from '../components/therapies/Philosophy.astro';
+import { therapiesPage } from '../data/therapies';
 
-const therapies = await getOrdered('therapies');
-const rendered = await Promise.all(
-  therapies.map(async (entry) => ({ entry, Content: (await render(entry)).Content })),
-);
-
-const qualities = [
-  { title: 'Human', text: 'Offered by people, for people, and explained in plain language.' },
-  { title: 'Unhurried', text: 'Given the time it needs, with no clock in the corner of the room.' },
-  { title: 'Part of a whole', text: 'Held by everything around it: water, air, rest and quiet.' },
-];
+const { meta, opening, closing } = therapiesPage;
 ---
 
-<Base
-  title="Therapies"
-  description="Therapies at Echo Vida are one part of a wider experience: time given to the body, with care and attention, in the middle of nature."
-  image="heroTherapies"
->
-  <PageHero
-    image="heroTherapies"
-    label="Therapies"
-    intro="Time given to the body, with care and attention, as one part of everything else that happens here."
-  >
-    Care, <em>unhurried.</em>
-  </PageHero>
-
-  <section class="section" data-theme="ivory">
-    <div class="container grid role">
-      <p class="label role__label" data-reveal="fade">Their place here</p>
-      <p class="h2 role__statement" data-split>
-        Not a menu of treatments. Another way of paying attention to <em>the body you live in.</em>
-      </p>
-      <p class="role__text muted" data-reveal>
-        At Echo Vida, therapies sit alongside the water, the forest, the silence and the table.
-        They belong to the same simple idea: when the body is listened to, the rest of us tends to
-        follow.
-      </p>
-      <ul class="qualities plain-list">
-        {
-          qualities.map((q, i) => (
-            <li data-reveal style={`--d:${i * 110}ms`}>
-              <h3 class="h3">{q.title}</h3>
-              <p class="muted">{q.text}</p>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <section class="section offer" data-theme="sand">
-    <div class="container">
-      <header class="offer__head">
-        <p class="label" data-reveal="fade">What is offered</p>
-        <h2 class="h1" data-split>The <em>therapies.</em></h2>
-      </header>
-
-      {
-        rendered.length === 0 ? (
-          <p class="lede offer__empty" data-reveal>
-            The therapies offered at Amrita Zen will be introduced here soon. In the meantime, you
-            are welcome to ask.
-          </p>
-        ) : (
-          <ol class="offer__list plain-list">
-            {rendered.map(({ entry, Content }, i) => {
-              const d = entry.data;
-              return (
-                <li class="therapy" data-reveal>
-                  <span class="therapy__n">{String(i + 1).padStart(2, '0')}</span>
-                  <div class="therapy__main">
-                    <h3 class="h2 therapy__title">
-                      {d.title}
-                      {d.placeholder && <span class="ph-tag">Sample</span>}
-                    </h3>
-                    {d.summary && <p class="lede">{d.summary}</p>}
-                    <div class="prose">
-                      <Content />
-                    </div>
-                    {(d.duration || d.offeredBy) && (
-                      <p class="therapy__facts caps">
-                        {d.duration && <span>{d.duration}</span>}
-                        {d.offeredBy && <span>With {d.offeredBy}</span>}
-                      </p>
-                    )}
-                  </div>
-                  {d.image && (
-                    <div class="therapy__media">
-                      <Media image={d.image} alt={d.imageAlt ?? ''} ratio="4 / 5" sizes="(min-width: 60rem) 28vw, 100vw" />
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        )
-      }
-
-      <p class="offer__note small muted" data-reveal>
-        Therapies at Echo Vida accompany medical care and never replace it. If you have a health
-        condition, please speak with your doctor before taking part.
-      </p>
-    </div>
-  </section>
-
-  <Closing image="closingTherapies" label="Therapies" cta="Ask about therapies">
-    Ask us <em>anything.</em>
+<Base title={meta.title} description={meta.description} image={opening.image}>
+  <Opening />
+  <Explorer />
+  <Philosophy />
+  <Closing image={closing.image} label={closing.label} text={closing.text} cta={closing.cta} href={closing.href}>
+    {closing.title.lead}{' '}<em>{closing.title.accent}</em>
   </Closing>
 </Base>
-
-<style>
-  .role__label,
-  .role__statement,
-  .role__text,
-  .qualities {
-    grid-column: 1 / -1;
-  }
-  .role__statement {
-    margin-top: clamp(1.5rem, 3vw, 2.5rem);
-    font-size: clamp(2rem, 1.3rem + 3.2vw, 4.2rem);
-    line-height: 1.06;
-    max-width: 18ch;
-  }
-  .role__text {
-    margin-top: clamp(1.75rem, 3.5vw, 3rem);
-    max-width: 32rem;
-    font-size: clamp(1.05rem, 1rem + 0.25vw, 1.1875rem);
-  }
-  .qualities {
-    display: grid;
-    gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
-    margin-top: clamp(3.5rem, 8vw, 7rem);
-    padding-top: clamp(2rem, 4vw, 3rem);
-    border-top: 1px solid var(--line);
-  }
-  .qualities p {
-    margin-top: 0.75rem;
-    max-width: 22rem;
-  }
-  @media (min-width: 60rem) {
-    .role__statement {
-      grid-column: 1 / span 10;
-    }
-    .role__text {
-      grid-column: 7 / span 5;
-    }
-    .qualities {
-      grid-template-columns: repeat(3, 1fr);
-    }
-  }
-
-  .offer__head .h1 {
-    margin-top: clamp(1.25rem, 2.5vw, 2rem);
-  }
-  .offer__list {
-    margin-top: clamp(2.5rem, 5vw, 4.5rem);
-    border-top: 1px solid var(--line);
-  }
-  .therapy {
-    display: grid;
-    gap: 1.25rem clamp(1.5rem, 3vw, 3rem);
-    padding-block: clamp(2rem, 4.5vw, 4rem);
-    border-bottom: 1px solid var(--line);
-  }
-  .therapy__n {
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.16em;
-    color: var(--accent);
-  }
-  .therapy__main {
-    display: grid;
-    gap: 1.25rem;
-    max-width: 40rem;
-  }
-  .therapy__title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1rem;
-  }
-  .therapy .prose {
-    font-size: 1rem;
-    color: var(--muted);
-  }
-  .therapy__facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 2rem;
-    color: var(--muted);
-  }
-  @media (min-width: 60rem) {
-    .therapy {
-      grid-template-columns: 6rem minmax(0, 1.6fr) minmax(0, 1fr);
-    }
-  }
-  .offer__empty {
-    margin-top: 3rem;
-    max-width: 36rem;
-  }
-  .offer__note {
-    margin-top: clamp(2rem, 4vw, 3rem);
-    max-width: 38rem;
-  }
-</style>

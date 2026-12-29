@@ -8,10 +8,17 @@
 
 export const site = {
   name: 'Echo Vida',
-  tagline: 'The art of returning to simple.',
+  tagline: 'The art of becoming simple.',
   description:
-    'Reconnect with nature, rediscover silence and experience what it means to be alive. Echo Vida is the message; Amrita Zen, in Rupanco, Chile, is the house.',
+    'Reconnect with nature, rediscover silence and experience what it means to be alive. Echo Vida is the voice of Amrita Zen, a sanctuary in Rupanco, Chile.',
   lang: 'en',
+
+  /**
+   * The line typed out over the homepage opening. Each entry is typed in one
+   * go, with a short pause before the next; wrap a word in *asterisks* to set
+   * it in italics.
+   */
+  heroLine: ['The art', 'of', 'becoming *simple.*'],
 
   sanctuary: {
     name: 'Amrita Zen',

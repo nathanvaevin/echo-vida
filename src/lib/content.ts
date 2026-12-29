@@ -27,6 +27,39 @@ export async function getOrdered<C extends Ordered>(name: C): Promise<Collection
   );
 }
 
+export type Gathering = CollectionEntry<'gatherings'>;
+export type GatheringKind = Gathering['data']['kind'];
+
+export const gatheringKinds: Record<GatheringKind, string> = {
+  festival: 'Festival',
+  workshop: 'Workshop',
+  class: 'Class',
+  retreat: 'Retreat',
+};
+
+/**
+ * Yoga gatherings, in two lists. An entry is "upcoming" only when it is marked
+ * so and its date, if it has one, has not passed; everything else is the past.
+ * Upcoming: soonest first. Past: most recent first. `order` comes before both.
+ */
+export async function getGatherings(now = new Date()): Promise<{ upcoming: Gathering[]; past: Gathering[] }> {
+  const entries = await getCollection('gatherings', ({ data }) => isVisible(data));
+  const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const sorted = (list: Gathering[], direction: 1 | -1) =>
+    list.sort((a, b) => {
+      const x = a.data.date?.valueOf();
+      const y = b.data.date?.valueOf();
+      const byDate = x !== undefined && y !== undefined ? (x - y) * direction : x === y ? 0 : x === undefined ? 1 : -1;
+      return a.data.order - b.data.order || byDate || a.data.title.localeCompare(b.data.title);
+    });
+  const isUpcoming = ({ data }: Gathering) =>
+    data.status === 'upcoming' && !(data.date && data.date.valueOf() < today);
+  return {
+    upcoming: sorted(entries.filter(isUpcoming), 1),
+    past: sorted(entries.filter((entry) => !isUpcoming(entry)), -1),
+  };
+}
+
 export const journalTypes: Record<JournalType, { label: string; plural: string }> = {
   story: { label: 'Story', plural: 'Stories' },
   reflection: { label: 'Reflection', plural: 'Reflections' },

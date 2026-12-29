@@ -1,0 +1,116 @@
+---
+/**
+ * A "quiet" chapter (Living & Accommodation): sand, a great deal of room, the
+ * words holding still at the side while one tall photograph unfolds slowly
+ * and passes by. The gallery beneath is where the rooms are explored.
+ *
+ * The body of the content file is passed as the default slot.
+ */
+import SpaceMedia from './SpaceMedia.astro';
+import SpaceGallery from './SpaceGallery.astro';
+import { mediaState, pad, splitTitle, type SpaceData } from './state';
+
+interface Props {
+  id: string;
+  n: number;
+  space: SpaceData;
+}
+const { id, n, space } = Astro.props;
+const [lead, last] = splitTitle(space.title);
+const state = mediaState(space);
+---
+
+<section class="quiet" data-theme="sand" data-rise id={id}>
+  <div class:list={['container', 'grid', 'quiet__grid', state === 'none' && 'quiet__grid--plain']}>
+    <div class="quiet__text">
+      <p class="label" data-reveal="fade">
+        <span class="quiet__n">{pad(n)}</span>
+        {space.subtitle}
+      </p>
+      <h2 class="h1 quiet__title" data-split>{lead} <em>{last}</em></h2>
+      {
+        space.summary && (
+          <p class="lede quiet__lede" data-reveal>
+            {space.summary}
+          </p>
+        )
+      }
+      <div class="quiet__body" data-reveal style="--d:120ms">
+        <slot />
+      </div>
+    </div>
+
+    {
+      state !== 'none' && (
+        <div class="quiet__media">
+          <SpaceMedia
+            space={space}
+            ratio="4 / 5"
+            reveal="mask"
+            parallax="soft"
+            sizes="(min-width: 60rem) 48vw, 100vw"
+          />
+        </div>
+      )
+    }
+  </div>
+
+  <SpaceGallery
+    name={space.title}
+    photos={space.gallery}
+    title={space.galleryTitle}
+    pending={space.pending}
+    frames={['4 / 5', '3 / 2', '4 / 5', '1 / 1']}
+  />
+</section>
+
+<style>
+  .quiet {
+    position: relative;
+    padding-block: calc(var(--section) * 1.15);
+  }
+  .quiet__grid {
+    row-gap: clamp(2.5rem, 7vw, 4rem);
+  }
+  .quiet__text,
+  .quiet__media {
+    grid-column: 1 / -1;
+  }
+  .quiet__n {
+    color: var(--accent);
+  }
+  .quiet__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    font-size: clamp(2.5rem, 1.5rem + 3.9vw, 5rem);
+    line-height: 1;
+  }
+  .quiet__lede {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    max-width: 24rem;
+  }
+  .quiet__body {
+    margin-top: 1.5rem;
+    max-width: 27rem;
+    color: var(--muted);
+    font-size: 1.0625rem;
+  }
+  .quiet__body :global(p + p) {
+    margin-top: 1.2em;
+  }
+  @media (min-width: 60rem) {
+    .quiet__text {
+      grid-column: 1 / span 5;
+      align-self: start;
+      position: sticky;
+      top: calc(var(--header-h) + 3rem);
+      padding-block: clamp(1rem, 4vw, 4rem);
+    }
+    .quiet__media {
+      grid-column: 7 / span 6;
+    }
+    .quiet__grid--plain .quiet__text {
+      grid-column: 1 / span 8;
+      position: static;
+    }
+  }
+</style>

@@ -1,0 +1,143 @@
+---
+/**
+ * The end of the Yoga page: one invitation, two possibilities, side by side.
+ * Join a retreat (the list on this page) or organise one (the contact page).
+ * The two landscapes are set in data/yoga.ts.
+ *
+ * A link to a place on this same page carries `data-astro-reload`: the page
+ * router then leaves it to the browser and to the smooth scrolling, which
+ * otherwise undo each other and leave the visitor where they were.
+ */
+import Media from '../Media.astro';
+import { yoga } from '../../data/yoga';
+
+const doors = [
+  {
+    id: 'join',
+    image: yoga.invitations.join,
+    label: 'For those who practise',
+    text: 'Discover upcoming yoga gatherings, festivals and retreats in Rupanco. Find an experience that resonates with you and become part of the community.',
+    cta: 'Explore Upcoming Retreats',
+    href: '#gatherings',
+  },
+  {
+    id: 'organise',
+    image: yoga.invitations.organise,
+    label: 'For teachers and facilitators',
+    text: 'Are you a yoga teacher, facilitator or community looking for a place to host your retreat? La Nave and the surrounding facilities offer an inspiring environment for bringing people together. We welcome facilitators interested in organising their own experiences in Rupanco.',
+    cta: 'Organise Your Retreat',
+    href: '/contact/',
+  },
+];
+---
+
+<section class="doors" data-theme="forest" aria-labelledby="doors-title">
+  <h2 class="sr-only" id="doors-title">Join or organise a retreat</h2>
+  {
+    doors.map((door, i) => (
+      <article class="door grain">
+        <Media image={door.image} fill reveal="mask" delay={i * 180} sizes="(min-width: 60rem) 50vw, (orientation: portrait) 170vw, 100vw" />
+        <div class="door__shade" aria-hidden="true" />
+        <div class="door__inner">
+          <p class="label" data-reveal="fade">
+            {door.label}
+          </p>
+          <h3 class="h1 door__title" data-split>
+            {door.id === 'join' ? (
+              <Fragment>
+                Join
+                <br />
+                <em>a retreat.</em>
+              </Fragment>
+            ) : (
+              <Fragment>
+                Organise
+                <br />
+                <em>your own retreat.</em>
+              </Fragment>
+            )}
+          </h3>
+          <p class="door__text" data-reveal style="--d:200ms">
+            {door.text}
+          </p>
+          <p data-reveal style="--d:320ms">
+            <a class="btn" href={door.href} data-astro-reload={door.href.startsWith('#') ? '' : undefined}>
+              {door.cta}
+            </a>
+          </p>
+        </div>
+      </article>
+    ))
+  }
+</section>
+
+<style>
+  .doors {
+    display: grid;
+    gap: 1px;
+    --bg: var(--forest-900);
+    background: var(--forest-900);
+  }
+  .door {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: clamp(34rem, 86svh, 46rem);
+    overflow: hidden;
+  }
+  /* The picture leans in, very slowly, while a door is considered */
+  .door:hover :global(.media.is-in > img),
+  .door:focus-within :global(.media.is-in > img) {
+    scale: 1.05;
+  }
+  .door__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background:
+      linear-gradient(to top, rgb(12 18 14 / 0.92) 0%, rgb(12 18 14 / 0.66) 46%, rgb(12 18 14 / 0.16) 100%);
+  }
+  .door__inner {
+    position: relative;
+    z-index: 4;
+    display: grid;
+    justify-items: start;
+    gap: clamp(1.1rem, 2vw, 1.6rem);
+    width: 100%;
+    padding: clamp(5rem, 10vw, 8rem) var(--gutter) clamp(2.5rem, 5vw, 4.5rem);
+  }
+  .door .label {
+    color: rgb(245 240 230 / 0.8);
+  }
+  .door__title {
+    font-size: clamp(2.5rem, 1.7rem + 2.9vw, 4.5rem);
+  }
+  .door__text {
+    max-width: 30rem;
+    color: rgb(245 240 230 / 0.86);
+  }
+  .door .btn {
+    margin-top: 0.5rem;
+    --btn-fg: var(--ivory-100);
+  }
+  .door .btn:hover,
+  .door .btn:focus-visible {
+    color: var(--forest-900);
+  }
+  @media (min-width: 60rem) {
+    .doors {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .door {
+      min-height: min(100svh, 58rem);
+    }
+    .door__inner {
+      padding-inline: clamp(2rem, 4.2vw, 4.5rem);
+    }
+    /* The text of both doors starts on one line, whatever its length */
+    .door__text {
+      min-height: 8.25em;
+      min-height: 5lh;
+    }
+  }
+</style>

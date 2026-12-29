@@ -1,0 +1,184 @@
+---
+/**
+ * Accommodation on a neighbouring property (Robin's Hostel). It is set apart
+ * from the chapters of Echo Vida on purpose: its own colour, and a boundary
+ * line drawn across the page before it, with Echo Vida named on one side and
+ * the neighbouring property on the other.
+ *
+ * The body of the content file is passed as the default slot.
+ */
+import SpaceMedia from './SpaceMedia.astro';
+import SpaceGallery from './SpaceGallery.astro';
+import { mediaState, splitTitle, type SpaceData } from './state';
+import { site } from '../../data/site';
+
+interface Props {
+  id: string;
+  space: SpaceData;
+}
+const { id, space } = Astro.props;
+const [lead, last] = splitTitle(space.title);
+const state = mediaState(space);
+---
+
+<section class="next" data-theme="earth" data-rise id={id}>
+  <div class="container">
+    <p class="boundary" data-reveal="fade">
+      <span class="boundary__side">{site.name}</span>
+      <span class="boundary__line" aria-hidden="true"><i></i></span>
+      <span class="boundary__side boundary__side--far">The neighbouring property</span>
+    </p>
+  </div>
+
+  <div class:list={['container', 'grid', 'next__grid', state === 'none' && 'next__grid--plain']}>
+    {
+      state !== 'none' && (
+        <div class="next__media">
+          <SpaceMedia
+            space={space}
+            ratio="4 / 3"
+            reveal="mask"
+            parallax="soft"
+            sizes="(min-width: 60rem) 56vw, 100vw"
+          />
+        </div>
+      )
+    }
+    <div class="next__text">
+      <p class="label" data-reveal="fade">{space.subtitle ?? 'Next door'}</p>
+      <h2 class="h1 next__title" data-split>{lead} <em>{last}</em></h2>
+      {
+        space.summary && (
+          <p class="lede next__lede" data-reveal>
+            {space.summary}
+          </p>
+        )
+      }
+      <div class="next__body" data-reveal style="--d:120ms">
+        <slot />
+      </div>
+    </div>
+  </div>
+
+  <SpaceGallery name={space.title} photos={space.gallery} title={space.galleryTitle} pending={space.pending} />
+</section>
+
+<style>
+  .next {
+    position: relative;
+    padding-top: calc(var(--section) * 0.7);
+    padding-bottom: var(--section);
+  }
+
+  /* The boundary between the two properties */
+  .boundary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 0.9rem 1.25rem;
+    font-size: var(--step--1);
+    font-weight: 500;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+  .boundary__side {
+    color: var(--muted);
+  }
+  .boundary__side--far {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+    color: var(--accent);
+  }
+  .boundary__line {
+    grid-column: 1 / -1;
+    position: relative;
+    height: 1px;
+    background: var(--line);
+  }
+  .boundary__line i {
+    position: absolute;
+    inset: 0;
+    background: var(--accent);
+    transform-origin: left;
+  }
+  /* A post where one property ends and the other begins */
+  .boundary__line::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -0.45rem;
+    width: 1px;
+    height: 0.9rem;
+    background: var(--accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .boundary__line i {
+      transform: scaleX(0);
+      transition: transform 2.2s var(--ease-calm) 0.2s;
+    }
+    :global(.js) .boundary:global(.is-in) .boundary__line i {
+      transform: none;
+    }
+    :global(.js) .boundary__side--far {
+      opacity: 0;
+      transition: opacity 1.2s var(--ease-out) 1.5s;
+    }
+    :global(.js) .boundary:global(.is-in) .boundary__side--far {
+      opacity: 1;
+    }
+  }
+  @media (min-width: 48rem) {
+    .boundary {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: clamp(1.25rem, 3vw, 2.5rem);
+    }
+    .boundary__line {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .boundary__side--far {
+      grid-column: 3;
+    }
+  }
+
+  .next__grid {
+    margin-top: clamp(3.5rem, 8vw, 7.5rem);
+    row-gap: clamp(2.5rem, 6vw, 4rem);
+    align-items: center;
+  }
+  .next__media,
+  .next__text {
+    grid-column: 1 / -1;
+  }
+  .next__title {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+    font-size: clamp(2.7rem, 1.6rem + 4.4vw, 5.75rem);
+  }
+  .next__lede {
+    margin-top: clamp(1.5rem, 3vw, 2.25rem);
+    max-width: 24rem;
+  }
+  .next__body {
+    margin-top: 1.5rem;
+    max-width: 27rem;
+    color: var(--muted);
+    font-size: 1.0625rem;
+  }
+  .next__body :global(p + p) {
+    margin-top: 1.2em;
+  }
+  @media (min-width: 60rem) {
+    .next__media {
+      grid-column: 1 / span 7;
+    }
+    .next__text {
+      grid-column: 9 / span 4;
+    }
+    .next__grid--plain .next__text {
+      grid-column: 1 / span 8;
+    }
+  }
+</style>

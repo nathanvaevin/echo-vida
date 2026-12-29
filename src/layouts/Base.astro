@@ -27,6 +27,8 @@ interface Props {
   /** Header text colour before scrolling. */
   headerTone?: 'light' | 'dark';
   type?: 'website' | 'article';
+  /** The page has its own opening film (the homepage), so the mark-and-echo sequence is skipped. */
+  opening?: boolean;
   published?: Date;
   noindex?: boolean;
 }
@@ -37,6 +39,7 @@ const {
   image = 'heroHome',
   headerTone = 'light',
   type = 'website',
+  opening = false,
   published,
   noindex = false,
 } = Astro.props;
@@ -69,7 +72,7 @@ const jsonLd = {
 ---
 
 <!doctype html>
-<html lang={site.lang}>
+<html lang={site.lang} data-opening={opening ? '' : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -103,10 +106,21 @@ const jsonLd = {
         document.addEventListener('astro:after-swap', function () {
           root.classList.add('js');
         });
-        // The opening sequence plays once per visit, and never with reduced motion.
+        // Opening sequences play once per visit, and never with reduced motion.
+        // The homepage has its own film (opening-on); other pages show the mark (intro-on).
         try {
-          if (!sessionStorage.getItem('echo-intro') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            root.classList.add('intro-on');
+          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if (root.hasAttribute('data-opening')) {
+              if (!sessionStorage.getItem('echo-opening') || /[?&]intro\b/.test(location.search)) {
+                root.classList.add('opening-on');
+                // If the script never arrives, the page still opens
+                setTimeout(function () {
+                  if (!window.__echoReady) root.classList.remove('opening-on');
+                }, 7000);
+              }
+            } else if (!sessionStorage.getItem('echo-intro')) {
+              root.classList.add('intro-on');
+            }
           }
         } catch (e) {}
       })();

@@ -10,11 +10,15 @@
 export type Soundscape = {
   id: string;
   label: string;
-  synth: 'forest' | 'water' | 'rain' | 'wind' | 'fire';
+  synth: 'lakeside' | 'forest' | 'water' | 'rain' | 'wind' | 'fire';
   src?: string;
 };
 
+/** The soundscape that starts when sound is switched on during the homepage opening. */
+export const openingSoundscape = 'lakeside';
+
 export const soundscapes: Soundscape[] = [
+  { id: 'lakeside', label: 'Lakeside', synth: 'lakeside' },
   { id: 'forest', label: 'Forest', synth: 'forest' },
   { id: 'water', label: 'Water', synth: 'water' },
   { id: 'rain', label: 'Rain', synth: 'rain' },

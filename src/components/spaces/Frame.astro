@@ -1,0 +1,130 @@
+---
+/**
+ * A marked empty frame: the honest stand-in for a photograph that has not
+ * been supplied. It is only ever rendered while `site.showPlaceholders` is on
+ * (the callers decide), and it never pretends to be a picture.
+ */
+interface Props {
+  /** What the photograph will show, e.g. "La Cocina". */
+  name: string;
+  /** CSS aspect-ratio. Omit to follow the container. */
+  ratio?: string;
+  /** Cover the nearest positioned ancestor. */
+  fill?: boolean;
+  /** A number shown in the corner, for frames in a row. */
+  n?: number;
+  /** "small" drops the name and shortens the tag, for narrow frames. */
+  size?: 'large' | 'small';
+  class?: string;
+}
+const { name, ratio, fill = false, n, size = 'large', class: className } = Astro.props;
+---
+
+<div
+  class:list={['frame', `frame--${size}`, fill && 'frame--fill', className]}
+  style={ratio ? `--ratio:${ratio}` : undefined}
+  role="img"
+  aria-label={`Photograph of ${name}: to be supplied`}
+>
+  {n !== undefined && <span class="frame__n" aria-hidden="true">{String(n).padStart(2, '0')}</span>}
+  <span class="frame__body" aria-hidden="true">
+    {size === 'large' && <span class="frame__name serif">{name}</span>}
+    <span class="ph-tag">{size === 'large' ? 'Photograph to be supplied' : 'To be supplied'}</span>
+  </span>
+</div>
+
+<style>
+  .frame {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: var(--ratio, auto);
+    overflow: hidden;
+    border-radius: var(--radius);
+    color: var(--fg);
+    background: color-mix(in srgb, var(--fg) 7%, var(--bg));
+    isolation: isolate;
+  }
+  .frame--fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 0;
+  }
+  /* A mount line, as around a print that has not been hung yet */
+  .frame::before {
+    content: '';
+    position: absolute;
+    inset: clamp(0.5rem, 1.4vw, 1.1rem);
+    border: 1px solid var(--line);
+    pointer-events: none;
+  }
+  /* Light crossing an empty wall */
+  .frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      108deg,
+      transparent 32%,
+      color-mix(in srgb, var(--fg) 7%, transparent) 50%,
+      transparent 68%
+    );
+    background-size: 300% 100%;
+    background-position: 100% 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .frame::after {
+      animation: frame-light 11s var(--ease-calm) infinite;
+    }
+  }
+  @keyframes frame-light {
+    0% {
+      background-position: 100% 0;
+    }
+    70%,
+    100% {
+      background-position: 0% 0;
+    }
+  }
+  .frame__n {
+    position: absolute;
+    top: clamp(1rem, 2vw, 1.6rem);
+    left: clamp(1rem, 2vw, 1.6rem);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    color: var(--muted);
+  }
+  .frame__body {
+    display: grid;
+    justify-items: center;
+    gap: clamp(0.9rem, 1.6vw, 1.4rem);
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+  .frame__name {
+    font-size: clamp(1.6rem, 1rem + 2.6vw, 3.4rem);
+    font-style: italic;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    opacity: 0.5;
+  }
+  .frame .ph-tag {
+    opacity: 1;
+    color: var(--muted);
+  }
+  /* A narrow frame has no room for a pill: the marker stands above the words */
+  .frame--small .frame__body {
+    padding: 1.75rem 1rem 1rem;
+  }
+  .frame--small .ph-tag {
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0;
+    border: 0;
+    font-size: 0.625rem;
+    line-height: 1.5;
+    white-space: normal;
+  }
+</style>

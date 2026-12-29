@@ -116,6 +116,34 @@ function scatter(fn: () => void, minMs: number, maxMs: number): Cleanup {
   return () => window.clearTimeout(timer);
 }
 
+/** A bird: a short phrase of gliding sine notes, somewhere in the stereo field. */
+function bird(ac: AudioContext, out: AudioNode) {
+  const pan = ac.createStereoPanner();
+  pan.pan.value = rand(-0.9, 0.9);
+  pan.connect(out);
+  const root = rand(2300, 4700);
+  const loud = rand(0.012, 0.045);
+  const notes = Math.floor(rand(2, 7));
+  const pace = rand(0.09, 0.2);
+  let t = ac.currentTime + 0.05;
+  for (let n = 0; n < notes; n++) {
+    const osc = ac.createOscillator();
+    const env = gain(ac, 0);
+    const length = rand(0.05, 0.13);
+    const start = root * rand(0.88, 1.18);
+    osc.frequency.setValueAtTime(start, t);
+    osc.frequency.exponentialRampToValueAtTime(start * rand(0.78, 1.35), t + length);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(loud, t + 0.012);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    chain(osc, env, pan);
+    osc.start(t);
+    osc.stop(t + length + 0.02);
+    t += pace * rand(0.8, 1.4);
+  }
+  window.setTimeout(() => pan.disconnect(), (t - ac.currentTime + 0.5) * 1000);
+}
+
 /* -- Recipes -------------------------------------------------------------------- */
 const recipes: Record<Soundscape['synth'], Recipe> = {
   water(ac, out) {
@@ -211,35 +239,30 @@ const recipes: Record<Soundscape['synth'], Recipe> = {
     chain(sources[0], band, air, out);
     chain(sources[1], filter(ac, 'highpass', 3200), gain(ac, 0.008), out);
     const movers = [lfo(ac, band.frequency, 0.06, 200), lfo(ac, air.gain, 0.08, 0.05)];
-
-    // A bird: a short phrase of gliding sine notes, somewhere in the stereo field.
-    const bird = () => {
-      const pan = ac.createStereoPanner();
-      pan.pan.value = rand(-0.9, 0.9);
-      pan.connect(out);
-      const root = rand(2300, 4700);
-      const loud = rand(0.012, 0.045);
-      const notes = Math.floor(rand(2, 7));
-      const pace = rand(0.09, 0.2);
-      let t = ac.currentTime + 0.05;
-      for (let n = 0; n < notes; n++) {
-        const osc = ac.createOscillator();
-        const env = gain(ac, 0);
-        const length = rand(0.05, 0.13);
-        const start = root * rand(0.88, 1.18);
-        osc.frequency.setValueAtTime(start, t);
-        osc.frequency.exponentialRampToValueAtTime(start * rand(0.78, 1.35), t + length);
-        env.gain.setValueAtTime(0, t);
-        env.gain.linearRampToValueAtTime(loud, t + 0.012);
-        env.gain.exponentialRampToValueAtTime(0.0001, t + length);
-        chain(osc, env, pan);
-        osc.start(t);
-        osc.stop(t + length + 0.02);
-        t += pace * rand(0.8, 1.4);
-      }
-      window.setTimeout(() => pan.disconnect(), (t - ac.currentTime + 0.5) * 1000);
+    const birds = scatter(() => bird(ac, out), 900, 5200);
+    return () => {
+      birds();
+      [...sources, ...movers].forEach((n) => n.stop());
     };
-    const birds = scatter(bird, 900, 5200);
+  },
+
+  // Birds over water lapping at a shore: the sound of the homepage opening.
+  lakeside(ac, out) {
+    const lap = filter(ac, 'bandpass', 520, 0.5);
+    const wave = gain(ac, 0.2);
+    const sources = [noise(ac, 'pink'), noise(ac, 'brown'), noise(ac, 'white')];
+    chain(sources[0], lap, wave, out);
+    chain(sources[1], filter(ac, 'lowpass', 210), gain(ac, 0.2), out);
+    const shimmer = gain(ac, 0.012);
+    chain(sources[2], filter(ac, 'highpass', 3000), shimmer, out);
+    const movers = [
+      // Each small wave arrives, spreads and draws back
+      lfo(ac, wave.gain, 0.17, 0.13),
+      lfo(ac, lap.frequency, 0.17, 210),
+      lfo(ac, lap.frequency, 0.05, 120),
+      lfo(ac, shimmer.gain, 0.17, 0.009),
+    ];
+    const birds = scatter(() => bird(ac, out), 700, 3800);
     return () => {
       birds();
       [...sources, ...movers].forEach((n) => n.stop());
@@ -285,6 +308,110 @@ async function play(id: string) {
   const cleanup = scape.src ? fromFile(ctx, bus, scape.src) : recipes[scape.synth](ctx, bus);
   bus.gain.linearRampToValueAtTime(LEVEL, ctx.currentTime + FADE_IN);
   current = { id, bus, cleanup };
+}
+
+/* -- The homepage opening ---------------------------------------------------------
+   These are only ever called after a visitor has pressed "Sound on". */
+
+/** True while a soundscape is playing. */
+export const soundIsOn = () => current !== null;
+
+/** Starts a soundscape from outside the header control, and updates the control. */
+export async function playSoundscape(id: string) {
+  await play(id);
+  sync();
+}
+
+export function stopSound() {
+  stop();
+  sync();
+}
+
+/** A single drop landing on still water. */
+export function dropSound() {
+  if (!ctx || ctx.state !== 'running') return;
+  const t = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const env = gain(ctx, 0);
+  osc.frequency.setValueAtTime(1500, t);
+  osc.frequency.exponentialRampToValueAtTime(420, t + 0.09);
+  osc.frequency.exponentialRampToValueAtTime(760, t + 0.2);
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(0.5, t + 0.006);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+  chain(osc, env, ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.6);
+  // The hollow after the drop
+  const low = ctx.createOscillator();
+  const lowEnv = gain(ctx, 0);
+  low.frequency.setValueAtTime(190, t + 0.02);
+  low.frequency.exponentialRampToValueAtTime(90, t + 0.5);
+  lowEnv.gain.setValueAtTime(0, t);
+  lowEnv.gain.linearRampToValueAtTime(0.28, t + 0.03);
+  lowEnv.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+  chain(low, lowEnv, ctx.destination);
+  low.start(t);
+  low.stop(t + 1);
+}
+
+/**
+ * The noise of a city: traffic, a crowd, horns. Returns a function that fades
+ * it away over `seconds`.
+ */
+export async function cityNoise(): Promise<(seconds?: number) => void> {
+  ctx ??= new AudioContext();
+  await ctx.resume();
+  const ac = ctx;
+  const bus = gain(ac, 0);
+  bus.connect(ac.destination);
+  bus.gain.linearRampToValueAtTime(0.42, ac.currentTime + 0.5);
+  noise(ac, 'white').stop();
+  const sources = [noise(ac, 'brown'), noise(ac, 'pink'), noise(ac, 'white')];
+  chain(sources[0], filter(ac, 'lowpass', 190), gain(ac, 0.85), bus);
+  const crowd = filter(ac, 'bandpass', 950, 0.6);
+  const crowdLevel = gain(ac, 0.3);
+  chain(sources[1], crowd, crowdLevel, bus);
+  chain(sources[2], filter(ac, 'highpass', 4200), gain(ac, 0.02), bus);
+  const movers = [lfo(ac, crowd.frequency, 0.9, 380), lfo(ac, crowdLevel.gain, 2.3, 0.12)];
+  const horn = () => {
+    const base = rand(310, 520);
+    const t = ac.currentTime;
+    const length = rand(0.12, 0.5);
+    const env = gain(ac, 0);
+    const pan = ac.createStereoPanner();
+    pan.pan.value = rand(-0.9, 0.9);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(rand(0.03, 0.09), t + 0.02);
+    env.gain.setValueAtTime(0.05, t + length);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + length + 0.12);
+    const tone = filter(ac, 'lowpass', 1500);
+    chain(tone, env, pan, bus);
+    for (const ratio of [1, 1.26]) {
+      const osc = ac.createOscillator();
+      osc.type = 'sawtooth';
+      osc.frequency.value = base * ratio;
+      osc.connect(tone);
+      osc.start(t);
+      osc.stop(t + length + 0.2);
+    }
+  };
+  const horns = scatter(horn, 180, 900);
+  let stopped = false;
+  return (seconds = 1.2) => {
+    if (stopped) return;
+    stopped = true;
+    horns();
+    const t = ac.currentTime;
+    bus.gain.cancelScheduledValues(t);
+    bus.gain.setValueAtTime(bus.gain.value, t);
+    bus.gain.linearRampToValueAtTime(0, t + seconds);
+    window.setTimeout(() => {
+      [...sources, ...movers].forEach((n) => n.stop());
+      bus.disconnect();
+      if (!current) void ac.suspend();
+    }, seconds * 1000 + 100);
+  };
 }
 
 document.addEventListener('visibilitychange', () => {

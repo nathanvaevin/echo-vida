@@ -106,7 +106,13 @@ const isCurrent = (href: string) => path === href || (href !== '/' && path.start
       transform 0.7s var(--ease-out),
       background-color 0.5s var(--ease-out),
       color 0.5s var(--ease-out),
-      box-shadow 0.5s var(--ease-out);
+      box-shadow 0.5s var(--ease-out),
+      opacity 1.6s var(--ease-out);
+  }
+  /* Out of the way while the homepage film plays */
+  :global(.opening-on) .header {
+    opacity: 0;
+    pointer-events: none;
   }
   .header[data-tone='dark'] {
     color: var(--charcoal-900);

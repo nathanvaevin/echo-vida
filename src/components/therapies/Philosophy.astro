@@ -1,0 +1,84 @@
+---
+/**
+ * The philosophy behind healing: a picture opens out to the full width of the
+ * page as it is reached, then one statement and a few plain sentences that
+ * come into focus as they are read.
+ */
+import Media from '../Media.astro';
+import { therapiesPage } from '../../data/therapies';
+
+const { label, title, text, image, note } = therapiesPage.philosophy;
+---
+
+<section class="phil" data-theme="earth">
+  <div class="phil__window" data-expand>
+    <Media image={image.src} alt={image.alt} focus={image.focus} fill sizes="100vw" />
+  </div>
+
+  <div class="container grid phil__body">
+    <p class="label phil__label" data-reveal="fade">{label}</p>
+    <h2 class="phil__title serif" data-split>{title.lead} <em>{title.accent}</em></h2>
+    <p class="phil__text serif" data-scrub>{text}</p>
+    <p class="phil__note small" data-reveal>{note}</p>
+  </div>
+</section>
+
+<style>
+  .phil {
+    position: relative;
+    padding-bottom: var(--section);
+    overflow: hidden;
+    overflow: clip;
+  }
+  .phil__window {
+    position: relative;
+    height: clamp(22rem, 78svh, 52rem);
+    overflow: hidden;
+  }
+  .phil__body {
+    padding-top: clamp(4rem, 9vw, 8.5rem);
+  }
+  .phil__label,
+  .phil__title,
+  .phil__text,
+  .phil__note {
+    grid-column: 1 / -1;
+  }
+  .phil__title {
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+    max-width: 13ch;
+    font-size: clamp(2.6rem, 1.4rem + 5.4vw, 6.75rem);
+    font-weight: 300;
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+  .phil__title em {
+    font-style: italic;
+    color: var(--sand-300);
+  }
+  .phil__text {
+    margin-top: clamp(2.5rem, 6vw, 5rem);
+    max-width: 34rem;
+    font-size: clamp(1.3rem, 1.05rem + 1.1vw, 2rem);
+    font-weight: 300;
+    line-height: 1.36;
+    letter-spacing: -0.01em;
+  }
+  .phil__note {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+    padding-top: 1.25rem;
+    max-width: 30rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+  @media (min-width: 60rem) {
+    .phil__title {
+      grid-column: 1 / span 10;
+    }
+    .phil__text,
+    .phil__note {
+      grid-column: 7 / span 6;
+      max-width: 38rem;
+    }
+  }
+</style>
