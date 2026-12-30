@@ -5,8 +5,8 @@ date: 2026-12-01
 author: Echo Vida
 excerpt: We look outside ourselves for answers, while drifting away from the things that sustain us. Nature offers another way.
 topics: [Simplicity, Nature]
-cover: ../../assets/images/placeholders/forest-mist.jpg
-coverAlt: Mist drifting through evergreen forest on a mountainside
+cover: ../../assets/images/placeholders/cabin.jpg
+coverAlt: A small wooden hut in open grassland below a snow-covered slope
 featured: true
 homepage: true
 placeholder: true

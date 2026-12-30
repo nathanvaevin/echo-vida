@@ -19,8 +19,8 @@ export type Dimension = {
   /** The place the dimension arrives at. */
   image: ImageKey;
   /**
-   * The picture it arrives through on the homepage: wind in the flowers
-   * before the view, a hand in the soil before the mountains.
+   * The picture it arrives through on the homepage: the dawn sky before the
+   * view, a bonfire before the temazcal, wet grass before the horses.
    */
   lead?: ImageKey;
   /**
@@ -29,6 +29,12 @@ export type Dimension = {
    * silent and loop cleanly; `image` remains its poster and its fallback.
    */
   video?: string;
+  /**
+   * Limits the film to screens that match this media query, e.g.
+   * '(orientation: portrait)' for a film shot upright: elsewhere the
+   * photograph is shown.
+   */
+  videoMedia?: string;
   /** A named place shown beside the picture, e.g. 'Valhalla'. */
   place?: string;
 };
@@ -59,6 +65,9 @@ export const dimensions: Dimension[] = [
     text: 'The fire of the temazcal, a circle of people, an evening with nowhere else to be. Warmth is easier to share than to explain.',
     image: 'dimFire',
     lead: 'dimFireLead',
+    // Filmed upright, at the same fire as the photograph
+    video: '/video/fire-temazcal.mp4',
+    videoMedia: '(orientation: portrait)',
   },
   {
     id: 'air',
@@ -77,6 +86,7 @@ export const dimensions: Dimension[] = [
     found: 'Meditation · Awareness · Quiet hours',
     text: 'Not the absence of sound, but the chance to meet yourself and the place around you without needing to react.',
     image: 'dimSilence',
+    video: '/video/silence-clouds.mp4',
   },
 ];
 

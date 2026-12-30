@@ -6,7 +6,7 @@
  * also fires on the first visit. Each one is small, independent and safe to
  * run on pages where its markup is absent.
  */
-import { initSound } from './sound';
+import { currentSoundscape, initSound, playSoundscape, stopSound } from './sound';
 import { initExperience } from './experience';
 
 // Tells the inline script in the layout that this file has arrived (see Base.astro).
@@ -181,6 +181,49 @@ function initVideos() {
   }
 }
 
+/* -- Films with their own sound: only ever started by the visitor ---------- */
+function initFilms() {
+  for (const el of $$('[data-film]:not([data-film-ready])')) {
+    el.setAttribute('data-film-ready', '');
+    const video = el.querySelector<HTMLVideoElement>('video');
+    const button = el.querySelector<HTMLButtonElement>('[data-film-play]');
+    if (!video || !button) continue;
+
+    // One button over the still; the browser's controls take over once it runs
+    video.controls = false;
+    button.hidden = false;
+
+    // A soundscape and a film talking over each other helps no one
+    let paused: string | null = null;
+    const resumeSoundscape = () => {
+      if (paused && document.contains(el)) void playSoundscape(paused);
+      paused = null;
+    };
+
+    button.addEventListener('click', () => {
+      video.controls = true;
+      void video.play().catch(() => {});
+      video.focus({ preventScroll: true });
+    });
+    video.addEventListener('play', () => {
+      paused ??= currentSoundscape();
+      if (paused) stopSound();
+      el.classList.add('is-playing');
+    });
+    video.addEventListener('pause', () => {
+      if (!video.ended && !video.seeking) resumeSoundscape();
+    });
+    document.addEventListener('astro:before-swap', resumeSoundscape, { once: true });
+    video.addEventListener('ended', () => {
+      resumeSoundscape();
+      // Back to the still and the single button
+      video.controls = false;
+      video.load();
+      el.classList.remove('is-playing');
+    });
+  }
+}
+
 /* -- Map: loaded on request -------------------------------------------------- */
 function initMap() {
   for (const el of $$('[data-map]:not([data-map-ready])')) {
@@ -269,6 +312,7 @@ document.addEventListener('astro:page-load', () => {
   initMenu();
   initFilters();
   initVideos();
+  initFilms();
   initMap();
   initForms();
   initLightbox();

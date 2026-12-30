@@ -316,6 +316,9 @@ async function play(id: string) {
 /** True while a soundscape is playing. */
 export const soundIsOn = () => current !== null;
 
+/** The soundscape that is playing, if any. */
+export const currentSoundscape = () => current?.id ?? null;
+
 /** Starts a soundscape from outside the header control, and updates the control. */
 export async function playSoundscape(id: string) {
   await play(id);

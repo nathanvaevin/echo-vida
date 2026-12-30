@@ -9,7 +9,9 @@ import PageHero from '../components/PageHero.astro';
 import Closing from '../components/Closing.astro';
 import Media from '../components/Media.astro';
 import Mark from '../components/Mark.astro';
+import Film from '../components/Film.astro';
 import { site } from '../data/site';
+import { filmPoster, founderAtHome } from '../data/images';
 
 const { sanctuary, founder } = site;
 ---
@@ -52,6 +54,37 @@ const { sanctuary, founder } = site;
           <a class="link" href="/journal/">Read the Journal</a>
         </article>
       </div>
+    </div>
+  </section>
+
+  <section class="section film-section" data-theme="sand">
+    <div class="container">
+      <div class="grid film-section__head">
+        <div class="film-section__title">
+          <p class="label" data-reveal="fade">A film from {sanctuary.name}</p>
+          <h2 class="h1" data-split>Forty-five seconds <em>by the lake.</em></h2>
+        </div>
+        <p class="lede film-section__text" data-reveal>
+          The lake under cloud, the path through the trees, and a few words spoken in front of the
+          mountains. The film has sound, and plays only when you ask it to.
+        </p>
+      </div>
+      <div class="film-section__film" data-reveal>
+        <Film
+          src="/video/amrita-zen-film.mp4"
+          poster={filmPoster}
+          title={`A short film from ${sanctuary.name}: the lake, the land, and a person speaking to the camera in front of the mountains`}
+          note="45 seconds · with sound"
+        />
+      </div>
+      {
+        site.showPlaceholders && (
+          <p class="film-section__todo" data-reveal>
+            <span class="ph-tag">To be supplied</span>
+            <span>The name of the person speaking, and subtitles for what is said.</span>
+          </p>
+        )
+      }
     </div>
   </section>
 
@@ -116,9 +149,22 @@ const { sanctuary, founder } = site;
   <section class="section founder" data-theme="sand">
     <div class="container grid">
       <div class="founder__portrait" data-reveal>
-        <div class="founder__frame">
-          {site.showPlaceholders && <span class="ph-tag">Portrait to be supplied</span>}
-        </div>
+        {
+          founderAtHome ? (
+            <Media
+              class="founder__photo"
+              image={founderAtHome.src}
+              alt={founderAtHome.alt}
+              focus={founderAtHome.focus}
+              ratio="4 / 5"
+              sizes="(min-width: 60rem) 30vw, 100vw"
+            />
+          ) : (
+            <div class="founder__frame">
+              {site.showPlaceholders && <span class="ph-tag">Portrait to be supplied</span>}
+            </div>
+          )
+        }
       </div>
       <div class="founder__text stack">
         <p class="label" data-reveal="fade">The founder</p>
@@ -185,6 +231,41 @@ const { sanctuary, founder } = site;
     }
   }
 
+  .film-section__title,
+  .film-section__text {
+    grid-column: 1 / -1;
+  }
+  .film-section__title .h1 {
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+  .film-section__text {
+    margin-top: 1.5rem;
+    max-width: 30rem;
+    color: var(--muted);
+  }
+  .film-section__film {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+  .film-section__todo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+    margin-top: 1.25rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  @media (min-width: 60rem) {
+    .film-section__title {
+      grid-column: 1 / span 7;
+    }
+    .film-section__text {
+      grid-column: 9 / span 4;
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+
   .philosophy__head,
   .philosophy__text {
     grid-column: 1 / -1;
@@ -233,6 +314,11 @@ const { sanctuary, founder } = site;
     border-radius: var(--radius);
     background: repeating-linear-gradient(135deg, rgb(27 26 24 / 0.06) 0 1px, transparent 1px 9px), var(--sand-300);
     color: var(--muted);
+  }
+  .founder__portrait :global(.founder__photo) {
+    max-width: 26rem;
+    border-radius: var(--radius);
+    overflow: hidden;
   }
   .founder__frame .ph-tag {
     background: var(--sand-200);

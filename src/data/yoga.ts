@@ -1,11 +1,14 @@
 /**
  * The Yoga page: its photographs and film.
  *
- * Nothing here is invented. No photograph of La Nave or of a yoga session has
- * been supplied yet, so every slot that needs one is `null`: the page then
- * shows a clearly marked empty frame (while `site.showPlaceholders` is on) or
- * leaves the slot out (when it is off). A stock picture is never shown as if
- * it were La Nave.
+ * Nothing here is invented. The photographs of the wooden hall were supplied
+ * by Echo Vida; a slot that has none yet is `null`: the page then shows a
+ * clearly marked empty frame (while `site.showPlaceholders` is on) or leaves
+ * the slot out (when it is off). A stock picture is never shown as if it were
+ * La Nave.
+ *
+ * TO CONFIRM: the supplied photographs of the octagonal wooden hall with the
+ * painted floor are shown here as La Nave.
  *
  * To add a real photograph: put the file in src/assets/images/, import it
  * below and set the slot, for example
@@ -20,6 +23,11 @@ import type { ImageMetadata } from 'astro';
 import type { ImageKey } from './images';
 
 import forestLight from '../assets/images/placeholders/forest-light.jpg';
+import naveCircleWide from '../assets/images/amrita/nave-circle-wide.jpg';
+import navePaintedFloor from '../assets/images/amrita/nave-painted-floor.jpg';
+import naveWindowsPractice from '../assets/images/amrita/nave-windows-practice.jpg';
+import naveClassWindows from '../assets/images/amrita/nave-class-windows.jpg';
+import mountainRoof from '../assets/images/amrita/mountain-roof.jpg';
 
 export type Photo = {
   src: ImageMetadata;
@@ -55,7 +63,11 @@ export const yoga = {
   /** La Nave, the yoga shala. */
   nave: {
     /** The large, cinematic photograph of La Nave. */
-    photo: null as Photo | null,
+    photo: {
+      src: naveCircleWide,
+      alt: 'A circle of people sitting on chairs and mats on a painted wooden floor, under a faceted timber roof with a central skylight',
+      focus: '50% 45%',
+    } as Photo | null,
     /**
      * A landscape that holds the place of that photograph. It is only shown
      * while `site.showPlaceholders` is on, and always with a tag saying that
@@ -68,10 +80,38 @@ export const yoga = {
     } as Photo,
     /** The small gallery: one photograph for each of these four subjects. */
     gallery: [
-      { subject: 'The interior and wooden floors', photo: null },
-      { subject: 'The floor-to-ceiling windows', photo: null },
-      { subject: 'The surrounding forest and natural views', photo: null },
-      { subject: 'Yoga sessions and group practices', photo: null },
+      {
+        subject: 'The interior and wooden floors',
+        photo: {
+          src: navePaintedFloor,
+          alt: 'A large red rose painted across the wooden floor, with three people resting on mats beyond it',
+          focus: '50% 60%',
+        },
+      },
+      {
+        subject: 'The floor-to-ceiling windows',
+        photo: {
+          src: naveWindowsPractice,
+          alt: 'A person in a forward fold in front of tall windows that look out into green trees',
+          focus: '50% 45%',
+        },
+      },
+      {
+        subject: 'The surrounding forest and natural views',
+        photo: {
+          src: mountainRoof,
+          alt: 'A snow-dusted mountain rising above forest and the peak of an octagonal roof',
+          focus: '52% 50%',
+        },
+      },
+      {
+        subject: 'Yoga sessions and group practices',
+        photo: {
+          src: naveClassWindows,
+          alt: 'A yoga class in standing poses on mats, beside a long wall of windows',
+          focus: '50% 50%',
+        },
+      },
     ] as NaveSlot[],
   },
 

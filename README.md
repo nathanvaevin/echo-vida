@@ -62,20 +62,20 @@ Nothing about the sanctuary, its founder or its programmes has been invented. Wh
 
 | What | Where it goes |
 | --- | --- |
-| Photography and film of Amrita Zen | `src/assets/images/`, then `src/data/images.ts` |
+| More photography of Amrita Zen for the slots that still hold stock (listed under "Photography" below) | `src/assets/images/amrita/`, then `src/data/images.ts` or the content file |
+| To confirm: the founder portraits, the hall shown as La Nave, and "Valhalla" beside the Air photograph (see "Photography") | |
 | The logo as original vector files (emblem, "Echo Vida" wordmark, "Amrita Zen" mark) | `src/assets/brand/` (see "Logo" below) |
-| One photograph of Amrita Zen for the start screen | `start` in `src/data/images.ts` |
-| Portrait for the home page | `founderPortrait` in `src/data/images.ts` |
-| Film of Valhalla (or any element) | `public/video/`, then `video` in `src/data/dimensions.ts` |
+| Film of Valhalla (Air), and of Water and Earth if wished | `public/video/`, then `video` in `src/data/dimensions.ts` |
 | Programmes (names, descriptions, dates, prices) | `src/content/programmes/` |
 | Therapies: a photograph for each family and each practice; the descriptions checked | `src/content/therapies/` |
-| La Cocina, accommodation, shared spaces: photographs, and the buildings, rooms and sleeping arrangements | `src/content/spaces/` (`la-cocina.md`, `living.md`, `gathering.md`) |
+| Accommodation: photographs, and the buildings, rooms and sleeping arrangements; gallery photographs of La Cocina and the shared spaces; the heated and the cold pools | `src/content/spaces/` |
 | Robin's Hostel: photographs and room details | `src/content/spaces/robins-hostel.md` |
-| La Nave: one wide photograph and four for the gallery; a yoga photograph or film for the top of the page | `src/data/yoga.ts` |
+| A yoga film for the top of the Yoga page, if wished | `src/data/yoga.ts` |
+| The name of the person speaking in the film on the About page, and subtitles (a `.vtt` file) for what is said | `captions` on `<Film>` in `src/pages/about.astro`; the wording beside it in the same file |
 | Yoga retreats, festivals and workshops, coming and past | `src/content/gatherings/` |
 | Artworks | `src/content/art/` |
 | Piero's reflections and videos | `src/content/journal/` |
-| History of Amrita Zen, Piero's story and portrait | `src/pages/about.astro` |
+| History of Amrita Zen and Piero's story | `src/pages/about.astro` |
 | Email, phone, WhatsApp, social links | `src/data/site.ts` |
 | Exact location | `map.marker` in `src/data/site.ts` |
 | Production domain | `SITE_URL` in `.env` |
@@ -84,22 +84,37 @@ Copy written for this build should also be read by Piero before launch: it follo
 
 ## Photography
 
-All current photographs are **temporary placeholders**: open-licence images of southern Chile and elsewhere. They do not show Amrita Zen, and the site says so (with tags beside the photographs on the Home, Therapies, Spaces and Yoga pages, and on `/credits`).
+Two kinds of picture are used, and they live in two folders:
 
-To replace one, either overwrite the file in `src/assets/images/placeholders/` keeping its name, or add a new file and point the slot at it in `src/data/images.ts`. Supply originals about 2600 px on the long edge; resizing, modern formats and lazy loading are automatic. When a placeholder is removed, delete its line from `placeholders/credits.json`; when none are left, delete `src/pages/credits.astro`.
+- `src/assets/images/amrita/`: **photographs and film stills of Amrita Zen**, chosen from the material supplied by Echo Vida (the originals are in `Echo Vida Images and Videos/`, which is not part of the website). Each one is used once on the site. They were straightened, cropped where needed, reduced to 2600 px on the long edge and saved without their location data.
+- `src/assets/images/placeholders/`: **open-licence stock** of southern Chile and elsewhere. These do not show Amrita Zen; they are credited on `/credits`, marked `stock: true` in `src/data/images.ts`, and tagged on the page wherever they stand in for a named place or practice.
+
+Stock still fills these slots, until a photograph of the place is supplied: the pictures of the therapies and their practices; the heated pools, the cold pools, accommodation and Robin's Hostel on the Spaces page; the covers of the sample journal entries and sample gatherings; the opening of the Journal, the Contact page and the 404 page; the closing pictures of Therapies, Art, the Journal and About; "Years of practice" on About; and the everyday-life stills of the intro film. A copy of every stock picture the site has used is kept in `stock photos/` at the top of the project, for reference.
+
+To change a picture, add the new file under `src/assets/images/amrita/` and point the slot at it in `src/data/images.ts` (or in the content file), with a new description (`alt`). Supply originals about 2600 px on the long edge; resizing, modern formats and lazy loading are automatic. When the last use of a stock picture goes, delete its file and its line in `placeholders/credits.json`; when none are left, delete `src/pages/credits.astro`.
+
+Three things were inferred from the supplied material and should be confirmed:
+
+- **The founder.** The portraits on the home page and the About page are the files supplied as "founder-kitchen" and "founder-ceremony" (`founderPortrait` and `founderAtHome` in `src/data/images.ts`).
+- **La Nave.** The octagonal wooden hall with the painted floor is shown as La Nave on the Yoga and Spaces pages (`src/data/yoga.ts`, `src/content/spaces/gathering.md`).
+- **Valhalla.** The Air element is labelled "Valhalla", and its photograph (a meadow with araucaria trees above the lake) may be of somewhere else on the land. Remove `place` from Air in `src/data/dimensions.ts` if so.
+
+Many of the supplied photographs show guests. The ones chosen mostly show people from behind or at a distance; where faces can be recognised (the kitchen, the hall, the deck at the end of the Spaces page, the founder), make sure the people shown are happy to appear.
 
 The homepage uses a few named groups of images, all set in `src/data/images.ts`:
 
 | Group | What it is |
 | --- | --- |
 | `heroSlides` | The photographs the hero moves through, in order. Any number. |
-| `start` | The photograph behind the logo on the start screen. A placeholder for now, and tagged as one. |
+| `start` | The photograph behind the logo on the start screen: the lake at dusk, between two trees. |
 | `lifeSlides` | Five moments of everyday life (coffee, the commute, the office, traffic, a night out) for the first seconds of the intro film, in the order they are cut. Stock photographs; change or reorder them freely. |
-| `founderPortrait` | The portrait beside "Echo Vida is the voice of Amrita Zen". While it is `null` the page shows an empty frame marked "Portrait to be supplied". |
+| `founderPortrait` | The portrait beside "Echo Vida is the voice of Amrita Zen". Set it to `null` and the page shows an empty frame marked "Portrait to be supplied". `founderAtHome` is the same for the About page. |
 | `exp…` | The photographs that accompany Movement, Stillness, Food, Water, Silence, Connection and Sharing. |
-| `dim…Lead`, `dim…` | For each element, the image it starts from (flowers, flames, hands in the soil) and the place it arrives at. |
+| `dim…Lead`, `dim…` | For each element, the image it starts from (the dawn sky, a bonfire, wet grass) and the place it arrives at. |
 
-A film can replace the arrival image of any element (for instance Valhalla, for Air): put the file in `public/video/` and set `video` on that element in `src/data/dimensions.ts`. The "Film to be supplied" tag disappears on its own.
+A film can replace the arrival image of any element: put the file in `public/video/` and set `video` on that element in `src/data/dimensions.ts`. Two are in place, both silent loops cut from the supplied footage: drifting cloud for Silence (`silence-clouds.mp4`), and the fire in front of the temazcal for Fire (`fire-temazcal.mp4`). The second was filmed upright, so `videoMedia: '(orientation: portrait)'` keeps it to phones and upright tablets; wide screens show the photograph. Air (Valhalla) still carries a "Film to be supplied" tag, which disappears on its own when a film is set.
+
+The About page shows the supplied 45-second film of Amrita Zen with its own sound (`public/video/amrita-zen-film.mp4`, through `components/Film.astro`). It never starts by itself: nothing of it is downloaded until a visitor presses play, and a soundscape that is on is paused while it runs. The person speaking is not named on the page until that is confirmed, and the film has no subtitles yet; add them with the `captions` setting once a transcript exists.
 
 ## The Echo Journal
 

@@ -7,10 +7,10 @@
  *
  *   Water    one drop falls to the middle of the frame, and the lake opens
  *            from the ripple it leaves
- *   Air      a gust blows through the flowers and clears to the view
+ *   Air      the open sky clears to the view
  *   Fire     a burst of flame settles into the fire people sit around
- *   Earth    a hand in the soil, then the eye lifts to the mountains
- *   Silence  nothing moves at all
+ *   Earth    wet grass underfoot, then the eye lifts to the meadow
+ *   Silence  nothing moves but the cloud
  *
  * A single field of particles changes with them: glints of light on water,
  * petals on the wind, embers, dust, then stillness. See
@@ -24,8 +24,11 @@ import Drop from '../Drop.astro';
 import DimensionGlyph from '../DimensionGlyph.astro';
 import { dimensionById, dimensionJourney } from '../../data/dimensions';
 import { site } from '../../data/site';
+import { isStock } from '../../data/images';
 
 const journey = dimensionJourney.map((id) => dimensionById[id]);
+/** Stock pictures are only ever shown with a note saying so. */
+const hasStock = journey.some((d) => isStock(d.image) || (d.lead ? isStock(d.lead) : false));
 const count = String(journey.length).padStart(2, '0');
 ---
 
@@ -45,7 +48,9 @@ const count = String(journey.length).padStart(2, '0');
                 sizes="(orientation: portrait) 170vw, 100vw"
               />
               {d.video && (
-                <video class="dslide__video" data-dims-video src={d.video} muted loop playsinline preload="none" />
+                <video class="dslide__video" data-dims-video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">
+                  <source src={d.video} type="video/mp4" media={d.videoMedia} />
+                </video>
               )}
             </div>
             {d.lead && (
@@ -105,7 +110,7 @@ const count = String(journey.length).padStart(2, '0');
   <div class="container dims__foot" data-reveal>
     <p class="muted">
       Each one leads to the others.
-      {site.showPlaceholders && <span class="ph-tag">Placeholder photography</span>}
+      {site.showPlaceholders && hasStock && <span class="ph-tag">Placeholder photography</span>}
     </p>
     <a class="link" href="/spaces/#around">Where they are found</a>
   </div>
@@ -195,6 +200,8 @@ const count = String(journey.length).padStart(2, '0');
     width: 100%;
     height: 100%;
     object-fit: cover;
+    /* The same grade as the photographs (global.css → .media img) */
+    filter: saturate(0.86) contrast(1.03) sepia(0.05);
   }
   .dslide__shade {
     position: absolute;

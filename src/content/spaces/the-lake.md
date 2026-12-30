@@ -4,6 +4,7 @@ kind: nature
 dimension: water
 order: 110
 summary: Wide, deep and never quite the same twice.
-image: ../../assets/images/placeholders/lake-reflection.jpg
-imageAlt: A calm lake reflecting clouds, with wooded islands and distant mountains
+image: ../../assets/images/amrita/boats-pier.jpg
+imageAlt: Boats moored at a pier on a deep blue lake, below wooded mountains
+imageFocus: 50% 45%
 ---

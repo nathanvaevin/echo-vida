@@ -3,9 +3,9 @@ title: Hydrotherapy
 order: 60
 summary: Reconnecting with the body through water, including steam treatments, therapeutic baths, natural hot springs and cold-water immersion.
 philosophy: Water is everywhere in Rupanco, from the lake to the hot springs and the icy mountain pools. This path meets it warm and cold, as a way back into the body.
-image: ../../assets/images/placeholders/thermal-pool.jpg
-imageAlt: A pool of clear blue water surrounded by ferns
-imageFocus: 62% 70%
+image: ../../assets/images/placeholders/waterfall.jpg
+imageAlt: A waterfall dropping into a rushing river between dark, forested rocks
+imageFocus: 55% 45%
 imagePlaceholder: true
 practices:
   - name: Steam treatments

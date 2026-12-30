@@ -1,6 +1,6 @@
 ---
 /**
- * Credits for the temporary photography. Generated from
+ * Credits for the stock photography that remains. Generated from
  * src/assets/images/placeholders/credits.json. Remove an entry when its
  * photograph is replaced; remove this page once none are left.
  */
@@ -13,12 +13,16 @@ import { site } from '../data/site';
   <section class="credits" data-theme="ivory">
     <div class="container container--narrow">
       <p class="label">Image credits</p>
-      <h1 class="h1">Temporary <em>photography.</em></h1>
+      <h1 class="h1">Photography <em>on this website.</em></h1>
       <p class="lede muted">
-        The photographs currently on this website are placeholders. They show the landscapes of
-        southern Chile and elsewhere, not {site.sanctuary.name} itself, and will be replaced by
-        photographs of the sanctuary. They are used under open licences, with thanks to their
-        authors. Images are cropped and colour-graded.
+        Most of the photographs and films on this website were made at {site.sanctuary.name} and
+        supplied by {site.name}.
+      </p>
+      <p class="muted credits__note">
+        The photographs listed below are the exception. They are temporary placeholders that show
+        landscapes and details from elsewhere, not {site.sanctuary.name} itself, and will be replaced
+        in time. They are used under open licences, with thanks to their authors. Images are cropped
+        and colour-graded.
       </p>
       <ul class="plain-list">
         {
@@ -44,8 +48,12 @@ import { site } from '../data/site';
   .credits .h1 {
     margin-block: clamp(1.25rem, 2.5vw, 2rem);
   }
-  .credits .lede {
+  .credits .lede,
+  .credits__note {
     max-width: 40rem;
+  }
+  .credits__note {
+    margin-top: 1rem;
   }
   ul {
     margin-top: clamp(2.5rem, 5vw, 4rem);

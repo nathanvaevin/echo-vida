@@ -5,9 +5,9 @@ kind: space
 look: open
 order: 30
 summary: Spaces that take the shape of whatever is brought into them.
-image: ../../assets/images/placeholders/forest-light.jpg
-imageAlt: Sunlight falling in beams through forest
-imageStandIn: true
+image: ../../assets/images/amrita/nave-seated-circle.jpg
+imageAlt: People sitting in a wide circle on the painted floor of a wooden hall, under a timber roof with a skylight
+imageFocus: 50% 60%
 uses:
   - Workshops
   - Yoga

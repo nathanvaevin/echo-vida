@@ -14,6 +14,7 @@
 import Media from '../Media.astro';
 import BrandMark from '../BrandMark.astro';
 import { site } from '../../data/site';
+import { isStock } from '../../data/images';
 ---
 
 <section class="start grain" data-theme="forest" data-start aria-label={`${site.name}, by ${site.sanctuary.name}`}>
@@ -47,7 +48,7 @@ import { site } from '../../data/site';
     <span class="start__cue-line" aria-hidden="true"></span>
   </a>
 
-  {site.showPlaceholders && <span class="ph-tag start__tag">Placeholder photograph</span>}
+  {site.showPlaceholders && isStock('start') && <span class="ph-tag start__tag">Placeholder photograph</span>}
   <!-- The dark the film begins in -->
   <div class="start__curtain" data-start-curtain aria-hidden="true"></div>
 </section>

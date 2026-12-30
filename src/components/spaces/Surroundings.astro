@@ -14,6 +14,11 @@ interface Props {
   places: Space[];
 }
 const { places } = Astro.props;
+/** A stock picture standing in for a place is shown only while placeholders are on, and named below. */
+const pictured = (d: Space['data']) => Boolean(d.image) && (!d.imageStandIn || showPlaceholders);
+const standIns = places.filter(({ data }) => data.image && data.imageStandIn).map(({ data }) => data.title.toLowerCase());
+const standInList =
+  standIns.length > 1 ? `${standIns.slice(0, -1).join(', ')} and ${standIns[standIns.length - 1]}` : standIns[0];
 ---
 
 <section class="around" data-theme="ivory" data-rise id="around">
@@ -27,10 +32,10 @@ const { places } = Astro.props;
       {
         places.map(({ data: d }, i) => (
           <li class="spot">
-            {d.image && (
+            {pictured(d) && (
               <div class="spot__media">
                 <Media
-                  image={d.image}
+                  image={d.image!}
                   alt={d.imageAlt ?? ''}
                   ratio="3 / 4"
                   focus={d.imageFocus}
@@ -56,12 +61,13 @@ const { places } = Astro.props;
     </ul>
 
     {
-      showPlaceholders && (
+      showPlaceholders && standIns.length > 0 && (
         <p class="caption around__note" data-reveal="fade">
           <span class="ph-tag">Placeholder photography</span>
           <span>
-            These images show landscapes of southern Chile and elsewhere, not {site.sanctuary.name}{' '}
-            itself. They will be replaced by photographs of the place.
+            The {standIns.length > 1 ? 'pictures' : 'picture'} of {standInList} {standIns.length > 1 ? 'show' : 'shows'} landscapes
+            from elsewhere, not {site.sanctuary.name} itself. {standIns.length > 1 ? 'They' : 'It'} will be replaced by
+            {standIns.length > 1 ? ' photographs' : ' a photograph'} of the place.
           </span>
         </p>
       )

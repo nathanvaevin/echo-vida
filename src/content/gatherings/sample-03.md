@@ -2,8 +2,8 @@
 title: 'Sample gathering: title to be supplied'
 kind: workshop
 status: past
-cover: ../../assets/images/placeholders/forest-boardwalk.jpg
-coverAlt: A wooden walkway leading through tall, mossy forest
+cover: ../../assets/images/placeholders/tree-dawn.jpg
+coverAlt: First light over forested hills, framed by the silhouette of a tree
 order: 30
 placeholder: true
 ---

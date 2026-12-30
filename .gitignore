@@ -5,3 +5,7 @@ dist/
 .env.*
 !.env.example
 .DS_Store
+
+# Original photographs and videos supplied by Echo Vida (large; the website uses
+# prepared copies in src/assets/images/amrita/ and public/video/)
+Echo Vida Images and Videos/

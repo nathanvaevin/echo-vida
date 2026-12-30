@@ -5,8 +5,8 @@ date: 2026-11-11
 author: Echo Vida
 excerpt: Short videos and longer conversations from Piero will appear in the Journal like this.
 topics: [The experience of being human]
-cover: ../../assets/images/placeholders/lake-blue.jpg
-coverAlt: A still lake at dusk, seen through reeds
+cover: ../../assets/images/placeholders/hearth.jpg
+coverAlt: Logs burning in a brick fireplace
 homepage: true
 placeholder: true
 ---

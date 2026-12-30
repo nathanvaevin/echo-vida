@@ -5,9 +5,9 @@ kind: space
 look: warm
 order: 10
 summary: The communal kitchen is where food, warmth and community come together.
-image: ../../assets/images/placeholders/meal.jpg
-imageAlt: A sliced loaf of bread on a wooden table, with clay bowls behind
-imageStandIn: true
+image: ../../assets/images/amrita/kitchen-harvest.jpg
+imageAlt: A wooden bowl of freshly picked lettuce on the kitchen table, beside a smiling person in a cap, in front of a painted cupboard
+imageFocus: 50% 34%
 galleryTitle: In the kitchen
 gallery: []
 pending: Photographs of La Cocina will be shown here.

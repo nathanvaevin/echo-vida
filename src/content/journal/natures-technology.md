@@ -5,8 +5,8 @@ date: 2026-11-18
 author: Echo Vida
 excerpt: Rhythms and patterns far older than we are, and still freely available.
 topics: [Nature, Time and natural rhythms]
-cover: ../../assets/images/placeholders/forest-light.jpg
-coverAlt: Sunlight falling in beams through tree ferns and tall forest
+cover: ../../assets/images/placeholders/bark.jpg
+coverAlt: Close view of the fibrous red bark of an old tree
 homepage: true
 placeholder: true
 ---
