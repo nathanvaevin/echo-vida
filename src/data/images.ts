@@ -56,7 +56,6 @@ import founderWindow from '../assets/images/amrita/founder-window.jpg';
 import terraceLake from '../assets/images/amrita/terrace-lake.jpg';
 import stairsLake from '../assets/images/amrita/stairs-lake.jpg';
 import firepitLake from '../assets/images/amrita/firepit-lake.jpg';
-import lakeCloud from '../assets/images/amrita/lake-cloud.jpg';
 import deckLake from '../assets/images/amrita/deck-lake.jpg';
 import naveClassSkylight from '../assets/images/amrita/nave-class-skylight.jpg';
 import hallGong from '../assets/images/amrita/hall-gong.jpg';
@@ -68,6 +67,7 @@ import filmPosterStill from '../assets/images/amrita/film-poster.jpg';
 
 // Stock (see /credits): not photographs of Amrita Zen
 import shoreFigure from '../assets/images/placeholders/shore-figure.jpg';
+import treeDawn from '../assets/images/placeholders/tree-dawn.jpg';
 import mistyPines from '../assets/images/placeholders/misty-pines.jpg';
 import lakeWader from '../assets/images/placeholders/lake-wader.jpg';
 import lakeSunset from '../assets/images/placeholders/lake-sunset.jpg';
@@ -134,12 +134,12 @@ export const images = {
   pathYoga: { src: yogaHandstand, alt: 'A person in a headstand on a wooden deck, under a wide sky of scattered clouds', focus: '50% 72%' },
   pathArt: { src: craftTable, alt: 'People bent over paints, beads and jars at a long wooden table', focus: '50% 60%' },
   story: { src: volcanoMeadow, alt: 'A barn at the edge of a meadow of yellow flowers, below a steep, snow-streaked volcano', focus: '50% 62%' },
-  closing: { src: terraceLake, alt: 'Two people in garden chairs on a terrace, looking out over the lake under evening clouds', focus: '50% 50%' },
+  closing: { src: terraceLake, alt: 'Two people in garden chairs on a terrace, looking out over the lake in evening light', focus: '93% 74%' },
 
   // Page openings and closings
   heroAirlines: { src: stairsLake, alt: 'A walker with a backpack going down wooden steps through ferns towards a turquoise lake', focus: '50% 44%' },
   closingAirlines: { src: firepitLake, alt: 'A fire burning in a stone pit beside sleeping mats laid out on the grass, with the lake beyond', focus: '50% 52%' },
-  heroTherapies: { src: lakeCloud, alt: 'Low cloud reflected in the lake below a snow-capped mountain, seen over the treetops' },
+  heroTherapies: { src: treeDawn, alt: 'A snow-capped volcano above dark, forested hills in low light, framed by the silhouette of a tree', stock: true },
   closingTherapies: { src: lakeWader, alt: 'A person wading into a wide, calm lake at dusk', focus: '70% 60%', stock: true },
   heroSpaces: { src: coupleLake, alt: 'Two people standing arm in arm on a stone terrace, seen from behind, looking over a rooftop and garden to the lake and the mountain', focus: '50% 42%' },
   closingSpaces: { src: deckLake, alt: 'A person leaning back in a chair on a wooden deck among trees, above the lake', focus: '50% 42%' },

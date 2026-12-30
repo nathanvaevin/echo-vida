@@ -12,6 +12,11 @@ interface Props {
   text?: string;
   cta?: string;
   href?: string;
+  /**
+   * Where the words sit. `side` keeps them clear of the subject of the
+   * picture: to the left on a wide screen, at the top on an upright one.
+   */
+  place?: 'center' | 'side';
 }
 const {
   image = 'closing',
@@ -19,10 +24,11 @@ const {
   text = 'There is nothing to prepare and nothing to prove. Write to us, and we will tell you more about the place and how to reach it.',
   cta = 'Begin a conversation',
   href = '/contact/',
+  place = 'center',
 } = Astro.props;
 ---
 
-<section class="closing grain" data-theme="forest">
+<section class:list={['closing', 'grain', place === 'side' && 'closing--side']} data-theme="forest">
   <Media image={image} fill parallax ripple={0.14} sizes="(orientation: portrait) 170vw, 100vw" />
   <div class="closing__shade" aria-hidden="true"></div>
   <div class="closing__inner container">
@@ -70,6 +76,44 @@ const {
   .closing .btn {
     margin-top: 0.75rem;
     --btn-fg: var(--ivory-100);
+  }
+  /* Words to one side, so the people in the picture stay in view */
+  .closing--side {
+    place-items: start center;
+  }
+  /* Upright screens: words over the sky, the invitation below the people */
+  .closing--side .closing__inner {
+    align-self: stretch;
+    grid-template-rows: auto auto auto 1fr;
+    padding-block: clamp(5.5rem, 12svh, 8rem) clamp(2.5rem, 6svh, 4rem);
+  }
+  .closing--side .closing__inner > :last-child {
+    align-self: end;
+  }
+  .closing--side .closing__shade {
+    background:
+      linear-gradient(to bottom, rgb(12 18 14 / 0.74) 0%, rgb(12 18 14 / 0.52) 32%, rgb(12 18 14 / 0) 52%),
+      linear-gradient(to top, rgb(12 18 14 / 0.66) 0%, rgb(12 18 14 / 0) 24%);
+  }
+  @media (min-width: 60rem) and (orientation: landscape) {
+    .closing--side {
+      place-items: center start;
+      text-align: left;
+    }
+    .closing--side .closing__inner {
+      align-self: center;
+      grid-template-rows: none;
+      justify-items: start;
+      padding-block: 6rem;
+    }
+    .closing--side .closing__text {
+      max-width: 27rem;
+    }
+    .closing--side .closing__shade {
+      background:
+        linear-gradient(to right, rgb(12 18 14 / 0.8) 0%, rgb(12 18 14 / 0.62) 30%, rgb(12 18 14 / 0) 58%),
+        linear-gradient(to top, rgb(12 18 14 / 0.3) 0%, rgb(12 18 14 / 0) 26%);
+    }
   }
   .closing .btn:hover,
   .closing .btn:focus-visible {

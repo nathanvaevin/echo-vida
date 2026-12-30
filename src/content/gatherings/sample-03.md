@@ -2,8 +2,8 @@
 title: 'Sample gathering: title to be supplied'
 kind: workshop
 status: past
-cover: ../../assets/images/placeholders/tree-dawn.jpg
-coverAlt: First light over forested hills, framed by the silhouette of a tree
+cover: ../../assets/images/placeholders/fire-circle.jpg
+coverAlt: People sitting around a fire at night, sparks rising into the dark
 order: 30
 placeholder: true
 ---
