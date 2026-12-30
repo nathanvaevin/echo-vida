@@ -1,24 +1,30 @@
 /**
  * The homepage opening.
  *
- *   1. The film: a city, cut fast and pulled apart, fades to dark. One drop
- *      falls. From its ripple the landscape opens. (First visit of a session
- *      only; `?intro` in the address plays it again.)
- *   2. The hero: a slow slideshow drawn on a canvas, so the water answers the
- *      pointer and each photograph dissolves into the next.
- *   3. The headline, typed a few words at a time.
+ *   1. The start screen (components/home/Start.astro): the logo, "Start
+ *      intro" and "Turn on sound". Nothing plays until the visitor asks.
+ *   2. The film, on the hero's canvas: moments of everyday life, cut faster
+ *      and faster into more and more panes, slow and go dark. One drop falls
+ *      to the middle of the screen. From its ripple the landscape opens.
+ *   3. The hero: a slow slideshow in which each photograph dissolves into
+ *      the next, and the headline typed a few words at a time. It begins by
+ *      itself when the hero is scrolled to, or at the end of the film.
  *   4. "Start with intention": one guided breath, and on the way out the page
  *      moves on to the next section.
  *
  * Everything degrades: without WebGL the photographs cross-fade in the page
- * itself and the film is skipped; with reduced motion none of this runs.
+ * itself and the film is a simple fade from dark; with reduced motion none
+ * of this runs.
  */
 import gsap from 'gsap';
 import type Lenis from 'lenis';
 import { openingSoundscape } from '../../data/soundscapes';
 import { cityNoise, dropSound, playSoundscape, soundIsOn, stopSound } from '../sound';
+import { dropReset, dropTimeline, DROP_FALL } from './drop';
 
-const MAX_DROPS = 8;
+const MAX_DROPS = 4;
+/** How many everyday-life frames the film cuts between. */
+const LIFE = 5;
 const SLIDE_SECONDS = 8;
 
 const VERT = `
@@ -37,6 +43,8 @@ uniform sampler2D uB;
 uniform sampler2D uC0;
 uniform sampler2D uC1;
 uniform sampler2D uC2;
+uniform sampler2D uC3;
+uniform sampler2D uC4;
 uniform vec2 uRes;
 uniform vec2 uImgA;
 uniform vec2 uImgB;
@@ -45,7 +53,9 @@ uniform vec2 uFocusB;
 uniform vec2 uImgC0;
 uniform vec2 uImgC1;
 uniform vec2 uImgC2;
-uniform vec2 uPointer;
+uniform vec2 uImgC3;
+uniform vec2 uImgC4;
+uniform float uStrips;
 uniform float uTime;
 uniform float uCityTime;
 uniform float uCity;
@@ -76,53 +86,65 @@ vec2 cover(vec2 st, vec2 img, vec2 focus, float aspect) {
   vec2 s = aspect > ri ? vec2(1.0, ri / aspect) : vec2(aspect / ri, 1.0);
   return st * s + (1.0 - s) * focus;
 }
-vec3 cityTex(float i, vec2 st, float aspect) {
-  st = fract(st);
+vec3 lifeTex(float i, vec2 st, float aspect) {
+  st = clamp(st, 0.0, 1.0);
   if (i < 0.5) return texture2D(uC0, cover(st, uImgC0, vec2(0.5), aspect)).rgb;
   if (i < 1.5) return texture2D(uC1, cover(st, uImgC1, vec2(0.5), aspect)).rgb;
-  return texture2D(uC2, cover(st, uImgC2, vec2(0.5), aspect)).rgb;
+  if (i < 2.5) return texture2D(uC2, cover(st, uImgC2, vec2(0.5), aspect)).rgb;
+  if (i < 3.5) return texture2D(uC3, cover(st, uImgC3, vec2(0.5), aspect)).rgb;
+  return texture2D(uC4, cover(st, uImgC4, vec2(0.5), aspect)).rgb;
 }
 
-// The city: hard cuts, lurching zooms, torn slices, colours pulled apart
-vec3 city(vec2 uv, float aspect) {
-  float g = uGlitch;
-  float beat = floor(uCityTime * 6.5);
-  float f = fract(uCityTime * 6.5);
-  float r1 = hash(vec2(beat, 1.7));
-  float r2 = hash(vec2(beat, 9.2));
-  float r3 = hash(vec2(beat, 4.4));
-  float i0 = floor(r1 * 2.999);
-  float i1 = mod(i0 + 1.0 + floor(r2 * 1.999), 3.0);
-
-  vec2 st = uv;
-  float z = 1.1 + 0.3 * g * r3 + 0.07 * f;
-  st = (st - 0.5) / z + 0.5;
-  st += (vec2(r2, r3) - 0.5) * 0.09 * g;
-
-  float band = floor(uv.y * mix(7.0, 30.0, r2));
-  float torn = step(0.6, hash(vec2(band, beat)));
-  st.x += torn * (hash(vec2(band + 3.1, beat)) - 0.5) * 0.32 * g;
-
-  float off = 0.004 + 0.03 * g * r1;
+// One pane of the montage: a moment held for a beat while the camera leans
+// in, then pushed out of the pane by the next one, blurred by its own speed.
+vec3 pane(vec2 st, float clock, float seed, float dir, vec2 axis, float aspect) {
+  float beat = floor(clock);
+  float f = fract(clock);
+  float i0 = mod(beat + seed, ${LIFE}.0);
+  float i1 = mod(beat + seed + 1.0, ${LIFE}.0);
+  float w = smoothstep(0.6, 1.0, f);
+  float speed = sin(w * 3.14159);
+  float smear = speed * 0.085 + uGlitch * 0.1;
+  float along = dot(st, axis);
   vec3 col = vec3(0.0);
-  for (int k = 0; k < 3; k++) {
-    vec2 o = vec2((float(k) - 1.0) * off * 2.2, 0.0);
-    col.r += cityTex(i0, st + o + vec2(off, 0.0), aspect).r;
-    col.g += cityTex(i0, st + o, aspect).g;
-    col.b += cityTex(i0, st + o - vec2(off, 0.0), aspect).b;
+  for (int k = 0; k < 9; k++) {
+    // jittered, so the blur reads as grain and not as repeated ghosts
+    float o = (float(k) - 4.0 + hash(st * 731.0 + float(k) * 1.7 + beat) - 0.5) * 0.25;
+    float pos = along + dir * w + o * smear;
+    float q = floor(pos);
+    // still inside the pane: the moment being left; beyond it: the one arriving
+    float use = abs(q) < 0.5 ? i0 : i1;
+    float lean = abs(q) < 0.5 ? 1.03 + 0.06 * f : 1.03;
+    vec2 s = st + axis * (pos - q - along);
+    s = (s - 0.5) / lean + 0.5;
+    col += lifeTex(use, s, aspect);
   }
-  col /= 3.0;
+  return col / 9.0;
+}
 
-  // A second frame laid over the first, as when too much arrives at once
-  vec2 st2 = (vec2(1.0 - uv.x, uv.y) - 0.5) / (1.25 + 0.2 * r1) + 0.5 + vec2(f * 0.05 * g, 0.0);
-  vec3 other = cityTex(i1, st2, aspect);
-  col = 1.0 - (1.0 - col) * (1.0 - other * (0.35 + 0.4 * g));
+// Everyday life: one full frame at first, then more and more panes side by
+// side, each running to its own clock, as when too much arrives at once.
+vec3 life(vec2 uv, float aspect) {
+  float n = max(1.0, floor(uStrips + 0.001));
+  float single = step(n, 1.5);
+  float column = floor(uv.x * n);
+  float fx = fract(uv.x * n);
+  float dir = single > 0.5 ? 1.0 : (mod(column, 2.0) < 0.5 ? 1.0 : -1.0);
+  vec2 axis = single > 0.5 ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+  float clock = uCityTime * (1.0 + (1.0 - single) * 0.3 * hash(vec2(column, n)))
+              + (1.0 - single) * hash(vec2(column + 2.3, n)) * 5.0;
+  float seed = (1.0 - single) * floor(hash(vec2(column, 7.7 + n)) * 4.999);
+  vec3 col = pane(vec2(fx, uv.y), clock, seed, dir, axis, aspect / n);
 
-  col *= 1.3;
-  col *= 0.88 + 0.12 * sin(uv.y * uRes.y * 1.4);
-  col += (hash(uv * uRes + uTime) - 0.5) * 0.16 * g;
-  col *= 1.0 + 0.6 * step(0.88, r3) * g;
-  col = mix(vec3(dot(col, vec3(0.3, 0.59, 0.11))), col, 0.8);
+  // A hairline of dark between panes
+  float edge = min(fx, 1.0 - fx) * uRes.x / n;
+  col *= mix(smoothstep(0.0, 2.5, edge), 1.0, single);
+
+  // Graded like one film: a little less colour, a little warmth, grain, soft corners
+  float l = dot(col, vec3(0.3, 0.59, 0.11));
+  col = mix(vec3(l), col, 0.74) * vec3(1.05, 1.0, 0.93);
+  col = col * 1.08 + (hash(uv * uRes + uTime) - 0.5) * 0.06;
+  col *= 1.0 - 0.75 * dot(uv - 0.5, uv - 0.5);
   return col;
 }
 
@@ -159,7 +181,7 @@ void main() {
   vec3 nature = vec3(0.0);
   if (open > 0.0) {
     vec2 swell = vec2(fbm(p * 1.5 + vec2(uTime * 0.05, 0.0)), fbm(p * 1.5 + vec2(4.2, uTime * 0.04))) - 0.5;
-    vec2 move = uPointer * vec2(-0.007, -0.005) + push * 0.0095 + swell * 0.007;
+    vec2 move = push * 0.0095 + swell * 0.007;
     vec2 sa = (vUv - 0.5) / uZoomA + 0.5 + move;
     nature = texture2D(uA, cover(sa, uImgA, uFocusA, aspect)).rgb;
     if (uMix > 0.001) {
@@ -180,7 +202,7 @@ void main() {
 
   vec3 col = nature;
   if (uCity > 0.5) {
-    vec3 dark = open < 1.0 ? city(vUv, aspect) * (1.0 - uDark) : vec3(0.0);
+    vec3 dark = open < 1.0 ? life(vUv, aspect) * (1.0 - uDark) : vec3(0.0);
     col = mix(dark, nature * (0.55 + 0.45 * smoothstep(0.0, 0.5, uReveal - fromCentre)), open);
   }
   gl_FragColor = vec4(col, 1.0);
@@ -216,7 +238,7 @@ async function whenReady(img: HTMLImageElement) {
 }
 
 /* -- The canvas ------------------------------------------------------------------ */
-function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTMLElement) {
+function createStage(film: HTMLElement, canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'default' });
   if (!gl) return;
   const compile = (type: number, source: string) => {
@@ -247,15 +269,13 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
   const u = (name: string) => gl.getUniformLocation(program, name);
   const loc = {
     res: u('uRes'), imgA: u('uImgA'), imgB: u('uImgB'), focusA: u('uFocusA'), focusB: u('uFocusB'),
-    imgC: [u('uImgC0'), u('uImgC1'), u('uImgC2')], pointer: u('uPointer'), time: u('uTime'),
+    imgC: [u('uImgC0'), u('uImgC1'), u('uImgC2'), u('uImgC3'), u('uImgC4')], strips: u('uStrips'), time: u('uTime'),
     cityTime: u('uCityTime'), city: u('uCity'), glitch: u('uGlitch'), dark: u('uDark'), reveal: u('uReveal'),
     ring: u('uRing'), mix: u('uMix'), zoomA: u('uZoomA'), zoomB: u('uZoomB'), drops: u('uDrops'),
   };
   gl.uniform1i(u('uA'), 0);
   gl.uniform1i(u('uB'), 1);
-  gl.uniform1i(u('uC0'), 2);
-  gl.uniform1i(u('uC1'), 3);
-  gl.uniform1i(u('uC2'), 4);
+  for (let i = 0; i < LIFE; i++) gl.uniform1i(u(`uC${i}`), 2 + i);
 
   const texture = (source: TexImageSource) => {
     const tex = gl.createTexture();
@@ -279,11 +299,11 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
     const [fx = '50%', fy = '50%'] = getComputedStyle(img).objectPosition.split(' ');
     return { img, texture: null, focus: [parseFloat(fx) / 100 || 0, 1 - (parseFloat(fy) / 100 || 0)], since: 0 };
   });
-  const cityFrames: (WebGLTexture | null)[] = [null, null, null];
+  const lifeFrames: (WebGLTexture | null)[] = Array(LIFE).fill(null);
 
   /** Everything the film and the slideshow animate. */
   const state = {
-    city: 0, glitch: 0, dark: 0, reveal: 3, ring: 0, mix: 0, cityRate: 1,
+    city: 0, glitch: 0, dark: 0, reveal: 3, ring: 0, mix: 0, cityRate: 1, strips: 1,
     current: 0, next: 0,
   };
   const drops = new Float32Array(MAX_DROPS * 4);
@@ -299,9 +319,6 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
   let live = false;
   let cityTime = 0;
   let previous = now();
-  let nextAmbient = 4;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  let last = { x: -1, y: -1, t: 0 };
 
   const resize = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -325,12 +342,6 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
     previous = t;
     cityTime += dt * state.cityRate;
     resize();
-    pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 2.5);
-    pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 2.5);
-    if (state.city < 0.5 && t > nextAmbient) {
-      drop(0.15 + Math.random() * 0.7, 0.12 + Math.random() * 0.55, 0.75);
-      nextAmbient = t + 3.5 + Math.random() * 3.5;
-    }
 
     const b = slides[state.next]?.texture ? slides[state.next] : a;
     gl.activeTexture(gl.TEXTURE0);
@@ -351,7 +362,7 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
     gl.uniform1f(loc.reveal, state.reveal);
     gl.uniform1f(loc.ring, state.ring);
     gl.uniform1f(loc.mix, state.mix);
-    gl.uniform2f(loc.pointer, pointer.x, pointer.y);
+    gl.uniform1f(loc.strips, state.strips);
     gl.uniform4fv(loc.drops, drops);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!live) {
@@ -363,30 +374,6 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
   const schedule = () => {
     if (!frame && alive) frame = requestAnimationFrame(render);
   };
-
-  const locate = (e: PointerEvent) => {
-    const r = film.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height };
-  };
-  const onMove = (e: PointerEvent) => {
-    if (state.city > 0.5) return;
-    const { x, y } = locate(e);
-    pointer.tx = x * 2 - 1;
-    pointer.ty = y * 2 - 1;
-    const t = now();
-    const moved = Math.hypot(x - last.x, y - last.y);
-    if (moved > 0.07 || (moved > 0.02 && t - last.t > 0.35)) {
-      drop(x, y, e.pointerType === 'mouse' ? 0.5 : 0.8);
-      last = { x, y, t };
-    }
-  };
-  const onDown = (e: PointerEvent) => {
-    if (state.city > 0.5) return;
-    const { x, y } = locate(e);
-    drop(x, y, 1.25);
-  };
-  surface.addEventListener('pointermove', onMove, { passive: true });
-  surface.addEventListener('pointerdown', onDown, { passive: true });
 
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -419,16 +406,24 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
       schedule();
       return !!slide.texture;
     },
-    async loadCity(sources: string[]) {
-      const loaded = await Promise.all(sources.slice(0, 3).map(loadImage));
-      if (!alive || loaded.length < 3 || loaded.some((img) => !img)) return false;
-      loaded.forEach((img, i) => {
+    /** Loads the everyday-life frames; fewer than five are repeated to fill the set. */
+    async loadLife(sources: string[]) {
+      if (lifeFrames.every(Boolean)) return true;
+      const loaded = (await Promise.all(sources.slice(0, LIFE).map(loadImage))).filter((img): img is HTMLImageElement => !!img);
+      if (!alive || !loaded.length) return false;
+      for (let i = 0; i < LIFE; i++) {
+        const img = loaded[i % loaded.length];
         gl.activeTexture(gl.TEXTURE2 + i);
-        cityFrames[i] = texture(img!);
-        gl.uniform2f(loc.imgC[i], img!.naturalWidth, img!.naturalHeight);
-      });
+        lifeFrames[i] = texture(img);
+        gl.uniform2f(loc.imgC[i], img.naturalWidth, img.naturalHeight);
+      }
       gl.activeTexture(gl.TEXTURE0);
-      return cityFrames.every(Boolean);
+      return lifeFrames.every(Boolean);
+    },
+    /** Winds the film's clock back to the first frame. */
+    rewind() {
+      cityTime = 0;
+      schedule();
     },
     isLive: () => live,
     destroy() {
@@ -436,8 +431,6 @@ function createStage(film: HTMLElement, canvas: HTMLCanvasElement, surface: HTML
       cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      surface.removeEventListener('pointermove', onMove);
-      surface.removeEventListener('pointerdown', onDown);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       canvas.classList.remove('is-live');
     },
@@ -511,9 +504,10 @@ function createTypewriter(title: HTMLElement) {
         timer = window.setTimeout(step, 350);
       });
     },
-    finish() {
+    /** Takes every letter back, ready to be typed again. */
+    reset() {
       window.clearTimeout(timer);
-      all.forEach((char) => char.classList.add('is-on'));
+      all.forEach((char) => char.classList.remove('is-on'));
       setCaret(undefined);
     },
     destroy() {
@@ -523,18 +517,20 @@ function createTypewriter(title: HTMLElement) {
 }
 
 /* -- Putting it together --------------------------------------------------------- */
-export function initOpening(options: { getLenis: () => Lenis | undefined; film: boolean }) {
+export function initOpening(options: { getLenis: () => Lenis | undefined }) {
   const hero = document.querySelector<HTMLElement>('[data-hero]');
   if (!hero) return;
   const root = document.documentElement;
+  const start = document.querySelector<HTMLElement>('[data-start]');
+  const curtain = start?.querySelector<HTMLElement>('[data-start-curtain]');
   const film = hero.querySelector<HTMLElement>('[data-hero-film]')!;
   const canvas = hero.querySelector<HTMLCanvasElement>('[data-hero-canvas]')!;
   const cover = hero.querySelector<HTMLElement>('[data-hero-cover]')!;
-  const dropEl = hero.querySelector<SVGElement>('[data-hero-drop]')!;
+  const dropEl = hero.querySelector<HTMLElement>('[data-hero-drop]')!;
   const title = hero.querySelector<HTMLElement>('[data-typewriter]')!;
   const arrivals = Array.from(hero.querySelectorAll<HTMLElement>('[data-hero-in]'));
   const ui = hero.querySelector<HTMLElement>('[data-opening-ui]')!;
-  const soundButton = hero.querySelector<HTMLButtonElement>('[data-opening-sound]')!;
+  const soundButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-opening-sound]'));
   const skipButton = hero.querySelector<HTMLButtonElement>('[data-opening-skip]')!;
 
   const cleanups: (() => void)[] = [];
@@ -548,7 +544,8 @@ export function initOpening(options: { getLenis: () => Lenis | undefined; film: 
   gsap.set(arrivals, { opacity: 0, y: 18 });
   hero.classList.add('is-live');
 
-  const stage = createStage(film, canvas, hero);
+  const stage = createStage(film, canvas);
+  if (stage) void stage.loadSlide(0);
   const domSlides = Array.from(film.querySelectorAll<HTMLElement>('.hero__slide'));
 
   /* Slideshow ------------------------------------------------------------------ */
@@ -565,7 +562,6 @@ export function initOpening(options: { getLenis: () => Lenis | undefined; film: 
         if (!alive) return;
         stage.slides[next].since = stage.now();
         stage.state.next = next;
-        stage.drop(0.25 + Math.random() * 0.5, 0.3 + Math.random() * 0.4, 1);
         slideTween = gsap.to(stage.state, {
           mix: 1,
           duration: 3.4,
@@ -590,6 +586,7 @@ export function initOpening(options: { getLenis: () => Lenis | undefined; film: 
 
   /* Words ---------------------------------------------------------------------- */
   let opened = false;
+  let typing = 0;
   const open = (delay = 0.5) => {
     if (opened) return;
     opened = true;
@@ -597,142 +594,214 @@ export function initOpening(options: { getLenis: () => Lenis | undefined; film: 
     document.dispatchEvent(new Event('echo:intro-open'));
     options.getLenis()?.start();
     gsap.to(arrivals[0], { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', delay });
-    window.setTimeout(() => {
+    typing = window.setTimeout(() => {
       if (!alive) return;
       void typewriter.run().then(() => {
-        gsap.to(arrivals.slice(1), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', delay: 0.25, stagger: 0.15 });
+        if (opened) gsap.to(arrivals.slice(1), { opacity: 1, y: 0, duration: 1.6, ease: 'power3.out', delay: 0.25, stagger: 0.15 });
       });
     }, delay * 1000 + 400);
     startSlideshow();
   };
+  /** Clears the hero again, so the film can end on it a second time. */
+  const close = () => {
+    opened = false;
+    window.clearTimeout(typing);
+    window.clearTimeout(slideTimer);
+    typewriter.reset();
+    gsap.killTweensOf(arrivals);
+    gsap.set(arrivals, { opacity: 0, y: 18 });
+  };
+  // Scrolled to without the film: the hero simply begins
+  const watcher = new IntersectionObserver(
+    ([entry]) => {
+      if (entry.isIntersecting && !playing) open(0.3);
+    },
+    { threshold: 0.4 },
+  );
+  watcher.observe(hero);
 
   /* The film ------------------------------------------------------------------- */
   let timeline: gsap.core.Timeline | undefined;
-  let phase: 'city' | 'dark' | 'nature' = 'nature';
+  let fall: gsap.core.Timeline | undefined;
+  let playing = false;
+  let phase: 'life' | 'dark' | 'nature' = 'nature';
   let sound = soundIsOn();
   let quietCity: ((seconds?: number) => void) | undefined;
 
   const reflectSound = () => {
-    soundButton.setAttribute('aria-pressed', String(sound));
-    soundButton.querySelector('[data-opening-sound-label]')!.textContent = sound ? 'Sound is on' : 'Turn sound on';
+    for (const button of soundButtons) {
+      button.setAttribute('aria-pressed', String(sound));
+      const label = button.querySelector('[data-opening-sound-label]');
+      if (label) label.textContent = sound ? 'Sound is on' : 'Turn on sound';
+      else button.setAttribute('aria-label', sound ? 'Turn sound off' : 'Turn sound on');
+    }
   };
   reflectSound();
-  listen(soundButton, 'click', async () => {
-    sound = !sound;
-    reflectSound();
-    if (!sound) {
-      quietCity?.(0.3);
-      quietCity = undefined;
-      stopSound();
-    } else if (phase === 'city') {
-      const quiet = await cityNoise();
-      if (sound && phase === 'city' && alive) quietCity = quiet;
-      else quiet(0.6);
-    } else if (phase === 'nature') {
-      void playSoundscape(openingSoundscape);
-    }
-  });
+  const noise = async () => {
+    const quiet = await cityNoise();
+    if (sound && phase === 'life' && alive) quietCity = quiet;
+    else quiet(0.5);
+  };
+  for (const button of soundButtons) {
+    listen(button, 'click', () => {
+      sound = !sound;
+      reflectSound();
+      if (!sound) {
+        quietCity?.(0.3);
+        quietCity = undefined;
+        stopSound();
+      } else if (phase === 'life') {
+        void noise();
+      } else if (phase === 'nature') {
+        void playSoundscape(openingSoundscape);
+      }
+    });
+  }
 
   const land = () => {
     phase = 'nature';
-    gsap.set(dropEl, { opacity: 0 });
     stage?.drop(0.5, 0.5, 1.7);
     if (sound) void playSoundscape(openingSoundscape).then(dropSound);
   };
 
+  const end = () => {
+    playing = false;
+    if (stage) Object.assign(stage.state, { city: 0, reveal: 3, ring: 0 });
+  };
+
+  /* The film's frames are fetched once, ahead of the click, so it starts without a pause */
+  let lifeReady: Promise<boolean> | undefined;
+  const loadLife = () => {
+    if (!stage) return Promise.resolve(false);
+    if (!lifeReady) {
+      let life: string[] = [];
+      try {
+        life = JSON.parse(film.dataset.life ?? '[]');
+      } catch {
+        /* no frames: open on the landscape */
+      }
+      lifeReady = stage.loadLife(life).then((ok) => {
+        if (!ok) lifeReady = undefined;
+        return ok;
+      });
+    }
+    return lifeReady;
+  };
+  const warmTimer = window.setTimeout(() => void loadLife(), 1600);
+  cleanups.push(() => window.clearTimeout(warmTimer));
+
   const play = async () => {
-    try {
-      sessionStorage.setItem('echo-opening', '1');
-      sessionStorage.setItem('echo-intro', '1');
-    } catch {
-      /* private mode: the film simply plays again next time */
-    }
-    options.getLenis()?.stop();
     const s = stage?.state;
-    let city: string[] = [];
-    try {
-      city = JSON.parse(film.dataset.city ?? '[]');
-    } catch {
-      /* no city frames: open on the landscape */
-    }
     const waited = <T,>(promise: Promise<T>, ms: number, fallback: T) =>
       Promise.race([promise, new Promise<T>((resolve) => window.setTimeout(() => resolve(fallback), ms))]);
-    const [first, hasCity] = stage
-      ? await Promise.all([waited(stage.loadSlide(0), 6000, false), waited(stage.loadCity(city), 4500, false)])
+    const [first, hasLife] = stage
+      ? await Promise.all([waited(stage.loadSlide(0), 6000, false), waited(loadLife(), 4500, false)])
       : [false, false];
-    if (!alive) return;
+    if (!alive || !playing) return;
 
     if (!stage || !s || !first) {
       // No canvas: the photograph simply comes up out of the dark
-      gsap.to(cover, { opacity: 0, duration: 2.6, ease: 'power2.inOut', delay: 0.4, onStart: () => open(1.2) });
+      gsap.to(cover, { opacity: 0, duration: 2.6, ease: 'power2.inOut', delay: 0.4, onStart: () => open(1.2), onComplete: end });
       return;
     }
 
     const reach = stage.reach() + 0.62;
-    const fall = hero.clientHeight * 0.5;
+    // Narrow screens have room for fewer panes side by side
+    const wide = film.clientWidth / film.clientHeight;
+    const panes = wide > 1.2 ? [3, 5] : wide > 0.8 ? [2, 3] : [2, 2];
     timeline = gsap.timeline();
     const tl = timeline;
     let t = 0;
-    if (hasCity) {
-      phase = 'city';
-      Object.assign(s, { city: 1, glitch: 0.45, dark: 0, reveal: -0.4, ring: 0, cityRate: 1 });
-      if (sound) void cityNoise().then((quiet) => (phase === 'city' && alive ? (quietCity = quiet) : quiet(0.4)));
-      tl.to(cover, { opacity: 0, duration: 0.5, ease: 'none' }, 0)
-        .to(s, { glitch: 1, cityRate: 1.9, duration: 3.1, ease: 'power2.in' }, 0)
-        // Everything slows, and the light goes
+    if (hasLife) {
+      phase = 'life';
+      stage.rewind();
+      Object.assign(s, { city: 1, glitch: 0, dark: 0, reveal: -0.4, ring: 0, cityRate: 0.95, strips: 1, current: 0, next: 0, mix: 0 });
+      if (sound) {
+        stopSound();
+        void noise();
+      }
+      tl.to(cover, { opacity: 0, duration: 0.6, ease: 'none' }, 0)
+        // One moment after another, each held long enough to be seen, a little faster each time…
+        .to(s, { cityRate: 1.9, duration: 4.5, ease: 'power1.in' }, 0)
+        // …then several at once
+        .set(s, { strips: panes[0] }, 4.5)
+        .to(s, { cityRate: 2.3, duration: 1.2, ease: 'none' }, 4.5)
+        .set(s, { strips: panes[1] }, 5.7)
+        .to(s, { cityRate: 2.8, duration: 1.0, ease: 'none' }, 5.7)
+        // Everything slows into a smear of light, and the light goes
         .add(() => {
           phase = 'dark';
-          quietCity?.(1.6);
+          quietCity?.(1.4);
           quietCity = undefined;
-        }, 3.1)
-        .to(s, { dark: 1, duration: 1.7, ease: 'power2.in' }, 3.1)
-        .to(s, { glitch: 0.12, cityRate: 0.06, duration: 1.7, ease: 'power2.out' }, 3.1);
-      t = 5.0;
+        }, 6.7)
+        .to(s, { glitch: 1, duration: 1.3, ease: 'power1.in' }, 6.5)
+        .to(s, { cityRate: 0.25, duration: 1.3, ease: 'power2.out' }, 6.7)
+        .to(s, { dark: 1, duration: 1.3, ease: 'power1.inOut' }, 6.7);
+      t = 8.0;
     } else {
-      Object.assign(s, { city: 1, glitch: 0, dark: 1, reveal: -0.4, ring: 0 });
+      Object.assign(s, { city: 1, glitch: 0, dark: 1, reveal: -0.4, ring: 0, strips: 1, current: 0, next: 0, mix: 0 });
       tl.to(cover, { opacity: 0, duration: 0.4, ease: 'none' }, 0);
-      t = 0.9;
+      t = 0.7;
     }
-    // One drop
-    tl.fromTo(
-      dropEl,
-      { y: -40, opacity: 0, scaleY: 1.5, scaleX: 0.8 },
-      { y: fall, opacity: 1, scaleY: 1, scaleX: 1, duration: 0.85, ease: 'power2.in' },
-      t,
-    )
-      .add(land, t + 0.85)
-      .set(s, { ring: 1 }, t + 0.85)
-      .to(s, { reveal: reach, duration: 3.9, ease: 'power1.inOut' }, t + 0.85)
-      .to(s, { ring: 0, duration: 2.6, ease: 'power1.in' }, t + 2.6)
-      .to(ui, { autoAlpha: 0, duration: 0.7 }, t + 1.6)
-      .add(() => open(0.2), t + 2.3)
-      .add(() => {
-        s.city = 0;
-        s.reveal = 3;
-      }, t + 4.9);
+    // One drop, to the middle of the screen; where it lands the place opens
+    fall = dropTimeline(dropEl, { height: hero.clientHeight * 0.5 + 80, onLand: land });
+    const landed = t + DROP_FALL;
+    tl.add(fall, t)
+      .set(s, { ring: 1 }, landed)
+      .to(s, { reveal: reach, duration: 3.6, ease: 'power1.inOut' }, landed)
+      .to(s, { ring: 0, duration: 2.4, ease: 'power1.in' }, landed + 1.7)
+      .to(ui, { autoAlpha: 0, duration: 0.7 }, landed + 0.9)
+      .add(() => open(0.2), landed + 1.6)
+      .add(end, landed + 3.9);
   };
 
+  /** "Start intro": the start screen goes dark, and the film plays on the hero. */
+  const begin = async () => {
+    if (playing) return;
+    playing = true;
+    const lenis = options.getLenis();
+    lenis?.stop();
+    try {
+      sessionStorage.setItem('echo-intro', '1');
+    } catch {
+      /* private mode */
+    }
+    if (curtain) await gsap.to(curtain, { opacity: 1, duration: 0.7, ease: 'power1.inOut' });
+    if (!alive) return;
+    close();
+    slideTween?.kill();
+    domSlides.forEach((slide, i) => slide.classList.toggle('is-active', i === 0));
+    index = 0;
+    gsap.set(cover, { opacity: 1 });
+    gsap.set(ui, { autoAlpha: 1 });
+    root.classList.add('opening-on');
+    // The film is shown on the hero: bring it into the window, unseen
+    if (lenis) lenis.scrollTo(hero, { immediate: true, force: true, offset: 0 });
+    else hero.scrollIntoView();
+    if (curtain) gsap.set(curtain, { opacity: 0 });
+    void play();
+  };
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-start-film]')) {
+    listen(button, 'click', begin);
+    listen(button, 'pointerenter', () => void loadLife());
+    listen(button, 'focus', () => void loadLife());
+  }
+
   const skip = () => {
+    if (!playing) return;
     timeline?.kill();
     quietCity?.(0.3);
     quietCity = undefined;
     phase = 'nature';
     gsap.killTweensOf(cover);
     gsap.set(cover, { opacity: 0 });
-    gsap.set(dropEl, { opacity: 0 });
-    if (stage) Object.assign(stage.state, { city: 0, reveal: 3, ring: 0, dark: 1 });
+    dropReset(dropEl);
+    end();
+    if (stage) stage.state.dark = 1;
     if (sound) void playSoundscape(openingSoundscape);
     open(0.1);
   };
   listen(skipButton, 'click', skip);
-
-  if (options.film) {
-    void play();
-  } else {
-    root.classList.remove('opening-on');
-    if (stage) void stage.loadSlide(0);
-    open(0.7);
-  }
 
   /* Start with intention ------------------------------------------------------- */
   const guide = hero.querySelector<HTMLElement>('[data-breath-guide]')!;
@@ -801,7 +870,9 @@ export function initOpening(options: { getLenis: () => Lenis | undefined; film: 
   });
   listen(guide.querySelector<HTMLElement>('[data-breath-close]')!, 'click', () => endBreath());
   listen(document, 'keydown', (event: KeyboardEvent) => {
-    if (event.key === 'Escape') endBreath();
+    if (event.key !== 'Escape') return;
+    endBreath();
+    skip();
   });
 
   return {
@@ -809,11 +880,15 @@ export function initOpening(options: { getLenis: () => Lenis | undefined; film: 
       alive = false;
       cleanups.forEach((fn) => fn());
       window.clearTimeout(slideTimer);
+      window.clearTimeout(typing);
+      watcher.disconnect();
       slideTween?.kill();
       timeline?.kill();
       breath?.kill();
       quietCity?.(0.3);
-      gsap.killTweensOf([cover, dropEl, ui, guide, disc, ring, word, ...arrivals]);
+      dropReset(dropEl);
+      gsap.killTweensOf([cover, ui, guide, disc, ring, word, ...arrivals]);
+      if (curtain) gsap.killTweensOf(curtain);
       if (stage) gsap.killTweensOf(stage.state);
       typewriter.destroy();
       stage?.destroy();

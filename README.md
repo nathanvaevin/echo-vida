@@ -63,6 +63,8 @@ Nothing about the sanctuary, its founder or its programmes has been invented. Wh
 | What | Where it goes |
 | --- | --- |
 | Photography and film of Amrita Zen | `src/assets/images/`, then `src/data/images.ts` |
+| The logo as original vector files (emblem, "Echo Vida" wordmark, "Amrita Zen" mark) | `src/assets/brand/` (see "Logo" below) |
+| One photograph of Amrita Zen for the start screen | `start` in `src/data/images.ts` |
 | Portrait for the home page | `founderPortrait` in `src/data/images.ts` |
 | Film of Valhalla (or any element) | `public/video/`, then `video` in `src/data/dimensions.ts` |
 | Programmes (names, descriptions, dates, prices) | `src/content/programmes/` |
@@ -91,7 +93,8 @@ The homepage uses a few named groups of images, all set in `src/data/images.ts`:
 | Group | What it is |
 | --- | --- |
 | `heroSlides` | The photographs the hero moves through, in order. Any number. |
-| `citySlides` | Three city photographs for the first seconds of the opening film. |
+| `start` | The photograph behind the logo on the start screen. A placeholder for now, and tagged as one. |
+| `lifeSlides` | Five moments of everyday life (coffee, the commute, the office, traffic, a night out) for the first seconds of the intro film, in the order they are cut. Stock photographs; change or reorder them freely. |
 | `founderPortrait` | The portrait beside "Echo Vida is the voice of Amrita Zen". While it is `null` the page shows an empty frame marked "Portrait to be supplied". |
 | `exp…` | The photographs that accompany Movement, Stillness, Food, Water, Silence, Connection and Sharing. |
 | `dim…Lead`, `dim…` | For each element, the image it starts from (flowers, flames, hands in the soil) and the place it arrives at. |
@@ -139,9 +142,15 @@ Because pages are generated ahead of time, new videos and posts appear at the ne
 
 To give a YouTube video or Instagram post a full presentation in the Journal, create a journal entry with its link.
 
+## Logo
+
+The emblem, the "Echo Vida" wordmark and the "Amrita Zen · Rupanco Chile" mark are three files in `src/assets/brand/` (`emblem.svg`, `echo-vida.svg`, `amrita-zen.svg`). They were **traced from a screenshot of the logo**, which is why the finest details are slightly soft: replace them with the original vector files when they are available, keeping the file names. Each is drawn in one colour and takes the colour of the text around it, so the same file works on light and dark backgrounds.
+
+`components/BrandMark.astro` shows any of the three at a given height; `components/Mark.astro` is the emblem alone. The browser-tab icon is `public/favicon.svg` (the emblem on cream): replace it at the same time.
+
 ## Sound
 
-Sound is **off** until a visitor asks for it: either with "Turn sound on" during the opening film, or by choosing a soundscape from the header. Browsers do not allow a page to start audio by itself, and the site does not try to. With sound on, the opening film carries city noise, the drop, and then birds and lapping water (the `lakeside` soundscape). Six soundscapes (lakeside, forest, water, rain, wind, fire) are synthesised in the browser, so no audio files are needed. To use real field recordings, put loops in `public/audio/` and set `src` in `src/data/soundscapes.ts`.
+Sound is **off** until a visitor asks for it: with "Turn on sound" on the start screen, with the small sound button that stays in the corner while the intro film plays, or by choosing a soundscape from the header. Browsers do not allow a page to start audio by itself, and the site does not try to. With sound on, the intro film carries city noise, the drop, and then birds and lapping water (the `lakeside` soundscape). Six soundscapes (lakeside, forest, water, rain, wind, fire) are synthesised in the browser, so no audio files are needed. To use real field recordings, put loops in `public/audio/` and set `src` in `src/data/soundscapes.ts`.
 
 ## Motion and accessibility
 
@@ -149,20 +158,21 @@ The experience layer lives in `src/scripts/experience/` and is built on [GSAP](h
 
 | What | Where | Notes |
 | --- | --- | --- |
-| Opening film (home) | `opening.ts`, markup in `components/home/Hero.astro` | City noise and distortion, darkness, one drop of water, and Rupanco opening out from where it lands. Then the hero moves slowly through its photographs and the headline is typed, with a pause between its parts (`heroLine` in `src/data/site.ts`). Plays once per browser tab; add `?intro` to the address to see it again. Can be skipped. |
+| Start screen (home) | `components/home/Start.astro` | The first thing a visitor sees: a photograph, the emblem, "Echo Vida", "by Amrita Zen", and two choices, "Start intro" (with "Turn on sound" beside it) or scroll down to the hero. Nothing plays until it is asked for. The site menu appears once the visitor moves past it. |
+| Intro film (home) | `opening.ts`, markup in `components/home/Hero.astro`, the drop in `components/Drop.astro` and `drop.ts` | Plays only when "Start intro" is pressed. Everyday life, one moment after another and then several at once (`lifeSlides`), slows and goes dark; one drop of water falls to the middle of the screen, and Rupanco opens out from where it lands. Then the hero moves slowly through its photographs and the headline is typed, with a pause between its parts (`heroLine` in `src/data/site.ts`). A small sound button and "Skip intro" stay in the corner throughout; Escape also skips. |
 | Start with intention | `opening.ts` | The hero button guides one breath in and one breath out, and moves to the next section on the out-breath. Escape or "Close" cancels. |
-| Opening sequence (other pages) | `index.ts` → `runIntro`, markup in `layouts/Base.astro` | The mark draws, then the page opens from the centre. Plays once per visit. |
-| Living images | `ripple.ts` | Hero and closing photographs behave like still water: the pointer leaves rings, mist drifts. Add `ripple` to any `<Media>`. |
-| The invitation | `home.ts` → `settle` | The second sentence gathers out of scattered, blurred words as it is read. |
-| How do we become simple? | `home.ts` → `shuttle`, `components/home/BecomeSimple.astro` | A shuttle crosses under the image carrying one word at a time; the image changes with it and holds until the next word arrives. |
-| Five elements | `home.ts` → `elements`, `field.ts` | One held frame. A drop falls and opens into the lake; wind through flowers clears to Valhalla; a flame becomes the fire circle; hands in the soil lift to the forest; then silence. Order is `dimensionJourney` in `src/data/dimensions.ts`. |
-| The path | `home.ts` → `path` | A line is drawn down the section, passing each of the four ways in. |
-| One day | `home.ts` → `day`, `stars.ts`, `components/home/DayCycle.astro` | The sky, sun and lake move from dawn to night as the page is scrolled, ending under the stars. The activities for each part of the day are listed at the top of `DayCycle.astro`. |
+| Opening sequence (other pages) | `index.ts` → `runIntro`, markup in `layouts/Base.astro` | The emblem, "Echo Vida" and "by Amrita Zen" appear, then the page opens from the centre. Plays once per visit, and not on the home page, which has its own start screen. |
+| Living images | `ripple.ts` | Some photographs move like still water, with a little drifting mist. Rings appear only where a drop lands; the pointer does not disturb the surface. Add `ripple` to any `<Media>`. |
+| The invitation | `home.ts` → `settle` | The sentence arrives quietly, a word at a time, as it is reached. |
+| How do we become simple? | `home.ts` → `wave`, `components/home/BecomeSimple.astro` | One straight line runs under the photograph and the text. A swell of water travels along it from left to right carrying one word, sinks back into the line, and the next sets out; the photograph changes with each word. |
+| Nature's experience (the five elements) | `home.ts` → `elements`, `field.ts`, `components/home/Dimensions.astro` | One held frame. A drop falls to the middle and the lake opens from its ripple; then, as the page is scrolled, wind through flowers clears to Valhalla; a flame becomes the fire circle; hands in the soil lift to the forest; then silence. Order is `dimensionJourney` in `src/data/dimensions.ts`. |
+| The path | `home.ts` → `path`, `components/home/Path.astro` | On a wide screen the four ways in run from left to right along a line that is drawn across; on a phone they run down the page. |
+| One day | `day.ts`, `stars.ts`, `components/home/DayCycle.astro` | The sky, sun and lake move from dawn to night as the page is scrolled, ending under the stars. The landscape (a snow-capped volcano, forested ridges, the lake and its reflections) is an illustration drawn when the site is built, not a photograph; its light follows the sun. The activities for each part of the day are listed at the top of `DayCycle.astro`. |
 | Scroll scenes | `index.ts` | Text that comes into focus (`data-scrub`), the travelling line of words (`data-marquee`), the image that opens out (`data-expand`). |
 | Split-flap lettering | `index.ts` → `flapBoards` | Add `data-flap` to any short piece of text. |
 | Page transitions and cursor | `index.ts`, styles in `global.css` (section 8b) | A curtain crosses between pages; a ring follows the pointer on devices with a mouse. |
 
-- Everything is progressive. With JavaScript off, or with "reduce motion" switched on in the operating system, none of the above runs: all content is visible, the opening film is skipped, the five elements and the six parts of the day become plain panels, and nothing moves.
+- Everything is progressive. With JavaScript off, or with "reduce motion" switched on in the operating system, none of the above runs: all content is visible, the start screen shows no "Start intro" button and the film never plays, the five elements and the six parts of the day become plain panels, and nothing moves.
 - GSAP is free to use, including commercially, under its [standard licence](https://gsap.com/standard-license); Lenis is MIT.
 - Semantic landmarks, a skip link, visible focus, keyboard-operable menus and controls, and text alternatives for images.
 

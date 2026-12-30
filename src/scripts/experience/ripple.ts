@@ -2,9 +2,10 @@
  * The echo: a photograph that behaves like the surface of still water.
  *
  * Any element marked `data-ripple` that contains an <img> gets a WebGL canvas
- * laid over that image. The picture breathes slowly, mist drifts across it,
- * and the pointer leaves rings that travel outward and fade. Nothing here is
- * required: without WebGL the plain image simply stays as it is.
+ * laid over that image. The picture breathes slowly and mist drifts across
+ * it. Rings appear only when a scene asks for them (`rippleDrop`, used where
+ * a drop of water lands); the pointer does not disturb the surface. Nothing
+ * here is required: without WebGL the plain image simply stays as it is.
  */
 
 const MAX_DROPS = 8;
@@ -163,10 +164,7 @@ function create(host: HTMLElement): Instance | undefined {
   let alive = true;
   let frame = 0;
   let intro = 0;
-  let nextAmbient = 3;
   let live = false;
-  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-  let last = { x: -1, y: -1, t: 0 };
 
   const upload = async () => {
     if (!img.complete || !img.naturalWidth) {
@@ -220,17 +218,10 @@ function create(host: HTMLElement): Instance | undefined {
 
     if (intro < 1) intro = Math.min(1, intro + dt / 2.6);
     const eased = 1 - Math.pow(1 - intro, 3);
-    pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 2.5);
-    pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 2.5);
-
-    if (t > nextAmbient) {
-      drop(0.15 + Math.random() * 0.7, 0.12 + Math.random() * 0.55, 0.75);
-      nextAmbient = t + 3.5 + Math.random() * 3.5;
-    }
 
     gl.uniform1f(uTime, t);
     gl.uniform1f(uIntro, eased);
-    gl.uniform2f(uPointer, pointer.x, pointer.y);
+    gl.uniform2f(uPointer, 0, 0);
     gl.uniform4fv(uDrops, drops);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!live) {
@@ -242,30 +233,6 @@ function create(host: HTMLElement): Instance | undefined {
   const schedule = () => {
     if (!frame && alive) frame = requestAnimationFrame(render);
   };
-
-  // The canvas sits under text and shading, so listen on the whole section.
-  const surface = host.closest<HTMLElement>('section') ?? host;
-  const locate = (e: PointerEvent) => {
-    const r = host.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / r.width, y: 1 - (e.clientY - r.top) / r.height };
-  };
-  const onMove = (e: PointerEvent) => {
-    const { x, y } = locate(e);
-    pointer.tx = x * 2 - 1;
-    pointer.ty = y * 2 - 1;
-    const t = now();
-    const moved = Math.hypot(x - last.x, y - last.y);
-    if (moved > 0.07 || (moved > 0.02 && t - last.t > 0.35)) {
-      drop(x, y, e.pointerType === 'mouse' ? 0.5 : 0.8);
-      last = { x, y, t };
-    }
-  };
-  const onDown = (e: PointerEvent) => {
-    const { x, y } = locate(e);
-    drop(x, y, 1.25);
-  };
-  surface.addEventListener('pointermove', onMove, { passive: true });
-  surface.addEventListener('pointerdown', onDown, { passive: true });
 
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -302,8 +269,6 @@ function create(host: HTMLElement): Instance | undefined {
       cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
-      surface.removeEventListener('pointermove', onMove);
-      surface.removeEventListener('pointerdown', onDown);
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       canvas.remove();
     },

@@ -3,13 +3,13 @@
  * The invitation: one thought, said once.
  *
  * The first lines come into focus as they are read. The invitation itself
- * begins as noise — its words scattered and out of focus — and settles into
- * stillness as the visitor scrolls (scripts/experience/home.ts → settle).
+ * arrives quietly, a word at a time, as the visitor scrolls
+ * (scripts/experience/home.ts → settle).
  */
 ---
 
 <section class="section invite" id="invitation" data-theme="ivory">
-  <div class="invite__echo" data-invite-echo aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="invite__echo" data-invite-echo aria-hidden="true"><span></span><span></span></div>
 
   <div class="container invite__inner">
     <p class="label" data-reveal="fade">The invitation</p>
@@ -20,9 +20,8 @@
     </p>
 
     <p class="invite__core serif" data-settle>
-      Echo Vida is an invitation to <em>step out of the noise</em> for a while. Not to leave modern
-      life behind, but to return to it with a healthier relationship to yourself, to other people
-      and to the world around you.
+      Echo Vida is an invitation to <em>step out of the noise</em> for a while, and to return with a
+      healthier relationship to yourself, to others and to the world around you.
     </p>
   </div>
 </section>
@@ -31,7 +30,7 @@
   .invite {
     overflow: hidden;
     overflow: clip;
-    padding-block: calc(var(--section) * 1.15);
+    padding-block: var(--section);
   }
   .invite__inner {
     position: relative;
@@ -46,12 +45,12 @@
     color: var(--muted);
   }
   .invite__core {
-    margin-top: clamp(3.5rem, 9vw, 8.5rem);
-    max-width: 21ch;
-    font-size: clamp(2.15rem, 1.1rem + 4.6vw, 5.6rem);
+    margin-top: clamp(3rem, 6vw, 5.5rem);
+    max-width: 25ch;
+    font-size: clamp(1.9rem, 1.25rem + 2.5vw, 3.5rem);
     font-weight: 300;
-    line-height: 1.04;
-    letter-spacing: -0.032em;
+    line-height: 1.14;
+    letter-spacing: -0.024em;
     text-wrap: balance;
   }
   .invite__core em {
@@ -59,7 +58,7 @@
   }
   .invite__core :global(.sw) {
     display: inline-block;
-    will-change: transform, filter, opacity;
+    will-change: transform, opacity;
   }
   @media (min-width: 60rem) {
     .invite__core {
@@ -67,26 +66,22 @@
     }
   }
 
-  /* The echo: rings that open behind the words as they settle */
+  /* The echo: two faint rings that open behind the words */
   .invite__echo {
     position: absolute;
-    right: -12vw;
-    bottom: 8%;
-    width: min(70vw, 54rem);
+    right: -8vw;
+    bottom: 10%;
+    width: min(46vw, 34rem);
     aspect-ratio: 1;
     pointer-events: none;
   }
   .invite__echo span {
     position: absolute;
     inset: 0;
-    border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+    border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
     border-radius: 50%;
   }
   .invite__echo span:nth-child(2) {
-    inset: 17%;
-  }
-  .invite__echo span:nth-child(3) {
-    inset: 34%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+    inset: 22%;
   }
 </style>

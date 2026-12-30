@@ -1,8 +1,9 @@
 ---
 /**
  * The path to finding oneself: four ways in, each leading to its own page.
- * A line is drawn down the section as it is read, passing each waypoint in
- * turn (scripts/experience/home.ts → path).
+ * On a wide screen the path runs from left to right: a line is drawn across
+ * and each way appears as the line reaches it. On a narrow one it runs down
+ * the page (scripts/experience/home.ts → path).
  */
 import Media from '../Media.astro';
 import type { ImageKey } from '../../data/images';
@@ -51,6 +52,9 @@ const ways: { name: string; line: string; href: string; image: ImageKey }[] = [
     <div class="path__body">
       <svg class="path__line" data-path-line viewBox="0 0 40 1000" preserveAspectRatio="none" fill="none" aria-hidden="true">
         <path d="M20 0 C 44 120, -4 220, 20 340 S 44 560, 20 680 S -4 880, 20 1000" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+      </svg>
+      <svg class="path__across" data-path-across viewBox="0 0 1000 40" preserveAspectRatio="none" fill="none" aria-hidden="true">
+        <path d="M0 20 Q125 -8 250 20 T500 20 T750 20 T1000 20" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"></path>
       </svg>
       <ol class="path__list plain-list">
         {
@@ -117,6 +121,9 @@ const ways: { name: string; line: string; href: string; image: ImageKey }[] = [
     height: 100%;
     color: var(--sand-300);
     overflow: visible;
+  }
+  .path__across {
+    display: none;
   }
   .way {
     border-top: 1px solid var(--line);
@@ -209,16 +216,87 @@ const ways: { name: string; line: string; href: string; image: ImageKey }[] = [
       margin-top: 0.75rem;
     }
   }
+  /* From left to right ------------------------------------------------------ */
   @media (min-width: 60rem) {
+    .path__body {
+      --gap: clamp(1.5rem, 2.8vw, 3.25rem);
+      --rise: 2.5rem;
+      padding-left: 0;
+      padding-top: var(--rise);
+    }
+    .path__line {
+      display: none;
+    }
+    /* One swell per way, so the line crosses its own middle at every waypoint */
+    .path__across {
+      position: absolute;
+      left: 0;
+      top: 0;
+      display: block;
+      width: calc(100% + var(--gap));
+      height: var(--rise);
+      color: var(--sand-300);
+      overflow: visible;
+    }
+    .path__list {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(5, auto);
+      column-gap: var(--gap);
+    }
+    .way,
+    .way:last-child {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      border: 0;
+    }
     .way__link {
-      grid-template-columns: 3rem minmax(0, 1fr) clamp(8rem, 18vw, 17rem) 2.5rem;
+      grid-row: span 5;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: subgrid;
+      align-items: start;
+      row-gap: 0;
+      padding-block: 1.6rem 0;
+    }
+    .way__dot {
+      left: -0.3rem;
+      top: calc(var(--rise) / -2);
+    }
+    .way__num {
+      grid-row: 1;
+      padding-top: 0;
+    }
+    .way__thumb {
+      grid-column: 1;
+      grid-row: 2;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      margin-top: 1rem;
+    }
+    .way__name {
+      grid-row: 3;
+      margin-top: 1.5rem;
+      font-size: clamp(1.75rem, 0.75rem + 2vw, 2.9rem);
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+    }
+    .way__line {
+      grid-column: 1;
+      grid-row: 4;
+      margin-top: 0.85rem;
+    }
+    .way__link:hover .way__name,
+    .way__link:focus-visible .way__name {
+      translate: 0.4rem 0;
     }
     .way__arrow {
       display: block;
-      grid-column: 4;
-      grid-row: 1 / span 2;
+      grid-column: 1;
+      grid-row: 5;
       width: 2.2rem;
       height: 0.7rem;
+      margin-top: 1.5rem;
       background: currentColor;
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 10' fill='none' stroke='black' stroke-width='1.1'%3E%3Cpath d='M0 5h28M24 1l4.5 4-4.5 4'/%3E%3C/svg%3E")
         center / contain no-repeat;
@@ -226,12 +304,12 @@ const ways: { name: string; line: string; href: string; image: ImageKey }[] = [
         center / contain no-repeat;
       opacity: 0.6;
       transition:
-        transform 0.8s var(--ease-out),
+        translate 0.8s var(--ease-out),
         opacity 0.6s var(--ease-out);
     }
     .way__link:hover .way__arrow,
     .way__link:focus-visible .way__arrow {
-      transform: translateX(0.5rem);
+      translate: 0.5rem 0;
       opacity: 1;
     }
   }

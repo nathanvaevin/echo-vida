@@ -52,9 +52,11 @@ import lakeHorizon from '../assets/images/placeholders/lake-horizon.jpg';
 import forestCanopy from '../assets/images/placeholders/forest-canopy.jpg';
 import lakeBlue from '../assets/images/placeholders/lake-blue.jpg';
 import hearth from '../assets/images/placeholders/hearth.jpg';
-import cityTraffic from '../assets/images/placeholders/city-traffic.jpg';
-import cityHighway from '../assets/images/placeholders/city-highway.jpg';
-import cityTowers from '../assets/images/placeholders/city-towers.jpg';
+import lifeCoffee from '../assets/images/placeholders/life-coffee.jpg';
+import lifeCommute from '../assets/images/placeholders/life-commute.jpg';
+import lifeOffice from '../assets/images/placeholders/life-office.jpg';
+import lifeCar from '../assets/images/placeholders/life-car.jpg';
+import lifeNight from '../assets/images/placeholders/life-night.jpg';
 import lupinsWind from '../assets/images/placeholders/lupins-wind.jpg';
 import handsSoil from '../assets/images/placeholders/hands-soil.jpg';
 import fireCircle from '../assets/images/placeholders/fire-circle.jpg';
@@ -68,6 +70,9 @@ export type ImageEntry = {
 
 export const images = {
 
+  // Homepage: the start screen behind the logo
+  start: { src: hillsHaze, alt: 'Low sun over wooded ridges fading into haze', focus: '50% 55%' },
+
   // Homepage: opening
   heroHome: { src: volcanoDusk, alt: 'A volcano catching the last light above dark, forested ridges', focus: '50% 40%' },
   heroLake: { src: lakeMist, alt: 'Mist lying on still water at the edge of a forest' },
@@ -75,9 +80,11 @@ export const images = {
   heroHills: { src: hillsPink, alt: 'Mist between wooded hills under a pink sky' },
   heroSunset: { src: lakeSunset, alt: 'Sunset clouds reflected in a lake ringed by dark forest' },
   // The city the opening film leaves behind (stock photographs, heavily distorted)
-  cityA: { src: cityTraffic, alt: '' },
-  cityB: { src: cityHighway, alt: '' },
-  cityC: { src: cityTowers, alt: '' },
+  lifeCoffee: { src: lifeCoffee, alt: '' },
+  lifeCommute: { src: lifeCommute, alt: '' },
+  lifeOffice: { src: lifeOffice, alt: '' },
+  lifeCar: { src: lifeCar, alt: '' },
+  lifeNight: { src: lifeNight, alt: '' },
 
   // Homepage: how do we become simple?
   simpleMain: { src: lakeBlue, alt: 'Reeds at the edge of a wide blue lake, with wooded shores beyond' },
@@ -138,8 +145,11 @@ export type ImageKey = keyof typeof images;
 /** The photographs the homepage opening moves through, in order. The first is the one shown without JavaScript. */
 export const heroSlides: ImageKey[] = ['heroHome', 'heroLake', 'heroVolcano', 'heroHills', 'heroSunset'];
 
-/** Exactly three city frames for the opening film. */
-export const citySlides: ImageKey[] = ['cityA', 'cityB', 'cityC'];
+/**
+ * Moments of everyday life for the first seconds of the intro film, in the
+ * order they are cut: up to five (more are ignored, fewer are repeated).
+ */
+export const lifeSlides: ImageKey[] = ['lifeCoffee', 'lifeCommute', 'lifeOffice', 'lifeCar', 'lifeNight'];
 
 /**
  * A portrait of the founder, shown on the homepage beside the story of

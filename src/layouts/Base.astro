@@ -15,6 +15,7 @@ import type { ImageMetadata } from 'astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Mark from '../components/Mark.astro';
+import BrandMark from '../components/BrandMark.astro';
 import { site } from '../data/site';
 import { images, type ImageKey } from '../data/images';
 
@@ -27,7 +28,7 @@ interface Props {
   /** Header text colour before scrolling. */
   headerTone?: 'light' | 'dark';
   type?: 'website' | 'article';
-  /** The page has its own opening film (the homepage), so the mark-and-echo sequence is skipped. */
+  /** The page has its own start screen and film (the homepage), so the emblem sequence is skipped. */
   opening?: boolean;
   published?: Date;
   noindex?: boolean;
@@ -106,21 +107,15 @@ const jsonLd = {
         document.addEventListener('astro:after-swap', function () {
           root.classList.add('js');
         });
-        // Opening sequences play once per visit, and never with reduced motion.
-        // The homepage has its own film (opening-on); other pages show the mark (intro-on).
+        // The emblem sequence plays once per visit, and never with reduced motion.
+        // The homepage opens on its own start screen instead (at-start hides the
+        // header there until the visitor scrolls on).
         try {
-          if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            if (root.hasAttribute('data-opening')) {
-              if (!sessionStorage.getItem('echo-opening') || /[?&]intro\b/.test(location.search)) {
-                root.classList.add('opening-on');
-                // If the script never arrives, the page still opens
-                setTimeout(function () {
-                  if (!window.__echoReady) root.classList.remove('opening-on');
-                }, 7000);
-              }
-            } else if (!sessionStorage.getItem('echo-intro')) {
-              root.classList.add('intro-on');
-            }
+          if (root.hasAttribute('data-opening')) {
+            if (window.scrollY < 80) root.classList.add('at-start');
+            sessionStorage.setItem('echo-intro', '1');
+          } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('echo-intro')) {
+            root.classList.add('intro-on');
           }
         } catch (e) {}
       })();
@@ -130,24 +125,20 @@ const jsonLd = {
   <body data-theme="ivory">
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <!-- Opening sequence: the mark and its echo, then the page opens from the centre.
+    <!-- Opening sequence: the emblem, Echo Vida, by Amrita Zen, then the page opens from the centre.
          Shown only when the inline script above adds .intro-on to <html>. -->
     <div class="intro" data-intro aria-hidden="true">
       <span class="intro__ring"></span>
       <span class="intro__ring"></span>
       <span class="intro__ring"></span>
       <div class="intro__inner">
-        <svg class="intro__mark" viewBox="0 0 24 24" fill="none">
-          <circle class="intro__dot" cx="5.5" cy="12" r="2.4" fill="currentColor"></circle>
-          <path class="intro__arc" d="M10.6 6.4a8 8 0 0 1 0 11.2" stroke="currentColor" stroke-width="1" stroke-linecap="round"></path>
-          <path class="intro__arc" d="M15.4 2.6a13.3 13.3 0 0 1 0 18.8" stroke="currentColor" stroke-width="1" stroke-linecap="round"></path>
-        </svg>
-        <p class="intro__word">{site.name.split('').map((ch) => (ch === ' ' ? <i>&nbsp;</i> : <span>{ch}</span>))}</p>
-        <p class="intro__line">{site.tagline}</p>
+        <span class="intro__mark"><BrandMark part="emblem" height="clamp(5.5rem, 9vw, 8rem)" /></span>
+        <p class="intro__word"><span><BrandMark part="echo-vida" height="clamp(2rem, 3.4vw, 2.9rem)" /></span></p>
+        <p class="intro__line"><span>by</span><BrandMark part="amrita-zen" height="2.6rem" /></p>
       </div>
     </div>
     <!-- Curtain that crosses the screen between pages -->
-    <div class="curtain" data-curtain aria-hidden="true" transition:persist="curtain"><Mark size="2.25rem" /></div>
+    <div class="curtain" data-curtain aria-hidden="true" transition:persist="curtain"><Mark size="3.5rem" /></div>
     <!-- Ring that follows the pointer on devices with a mouse -->
     <div class="cursor" data-cursor aria-hidden="true" transition:persist="cursor"><span data-cursor-text></span></div>
 

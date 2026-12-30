@@ -5,7 +5,8 @@
  * With motion available, the frame is held in place while the visitor scrolls,
  * and each element arrives the way it behaves:
  *
- *   Water    one drop falls, and the lake opens from its ripple
+ *   Water    one drop falls to the middle of the frame, and the lake opens
+ *            from the ripple it leaves
  *   Air      a gust blows through the flowers and clears to the view
  *   Fire     a burst of flame settles into the fire people sit around
  *   Earth    a hand in the soil, then the eye lifts to the mountains
@@ -19,6 +20,7 @@
  * Without motion or JavaScript the five are plain full-width panels.
  */
 import Media from '../Media.astro';
+import Drop from '../Drop.astro';
 import DimensionGlyph from '../DimensionGlyph.astro';
 import { dimensionById, dimensionJourney } from '../../data/dimensions';
 import { site } from '../../data/site';
@@ -28,20 +30,8 @@ const count = String(journey.length).padStart(2, '0');
 ---
 
 <section class="dims" data-theme="forest" data-dims>
-  <div class="container">
-    <header class="dims__head grid">
-      <div class="dims__heading">
-        <p class="label" data-reveal="fade">The five dimensions</p>
-        <h2 class="h2" data-split>Five elements. <em>One experience.</em></h2>
-      </div>
-      <p class="dims__intro" data-reveal>
-        Water, air, fire, earth and silence are not separate activities. They are five ways into
-        the same thing: being fully here.
-      </p>
-    </header>
-  </div>
-
   <div class="dims__stage" data-dims-stage data-dimension={journey[0].id}>
+    <h2 class="dims__title">Nature&rsquo;s experience</h2>
     {
       journey.map((d, i) => (
         <article class:list={['dslide', `dslide--${d.id}`, i === 0 && 'is-active']} data-dims-slide={d.id}>
@@ -93,9 +83,7 @@ const count = String(journey.length).padStart(2, '0');
     }
 
     <!-- The drop the sequence begins with -->
-    <div class="dims__drop" data-dims-drop aria-hidden="true">
-      <svg viewBox="0 0 20 30"><path d="M10 0C10 9 19 14 19 21a9 9 0 0 1-18 0C1 14 10 9 10 0Z" fill="currentColor"></path></svg>
-    </div>
+    <Drop id="dims-drop" class="dims__drop" data-dims-drop />
     <div class="dims__rings" data-dims-rings aria-hidden="true"><span></span><span></span><span></span></div>
 
     <canvas class="dims__field" data-dims-field aria-hidden="true"></canvas>
@@ -125,37 +113,53 @@ const count = String(journey.length).padStart(2, '0');
 
 <style>
   .dims {
-    padding-block: var(--section);
-  }
-  .dims__heading,
-  .dims__intro {
-    grid-column: 1 / -1;
-  }
-  .dims__heading .h2 {
-    margin-top: clamp(1.25rem, 2.5vw, 2rem);
-  }
-  .dims__intro {
-    margin-top: 1.5rem;
-    max-width: 30rem;
-    color: var(--muted);
-    font-size: clamp(1.05rem, 1rem + 0.25vw, 1.1875rem);
-  }
-  @media (min-width: 60rem) {
-    .dims__heading {
-      grid-column: 1 / span 7;
-    }
-    .dims__intro {
-      grid-column: 9 / span 4;
-      align-self: end;
-      margin-top: 0;
-    }
+    padding-bottom: clamp(2.5rem, 5vw, 4.5rem);
   }
 
   /* Stage ----------------------------------------------------------------- */
   .dims__stage {
     position: relative;
-    margin-top: clamp(2.5rem, 6vw, 5rem);
     color: var(--ivory-100);
+  }
+  /* The only heading the sequence needs: it stays while the elements change */
+  .dims__title {
+    position: absolute;
+    left: var(--gutter);
+    top: calc(var(--header-h) + 1.25rem);
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.25rem, 1.1rem + 0.5vw, 1.6rem);
+    font-style: italic;
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 1.2rem rgb(8 12 10 / 0.5);
+  }
+  .dims__title::before {
+    content: '';
+    width: 2rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.7;
+  }
+  /* On a phone the heading shares its row with the five element marks */
+  @media (max-width: 40rem) {
+    .dims__title {
+      font-size: 1.125rem;
+    }
+    .dims__title::before {
+      display: none;
+    }
+    .dims.is-pinned .dims__stage .dims__nav {
+      right: calc(var(--gutter) - 0.45rem);
+      gap: 0;
+    }
+    .dims.is-pinned .dims__stage .dims__nav button {
+      width: 2.15rem;
+    }
   }
   .dslide {
     position: relative;
@@ -204,7 +208,7 @@ const count = String(journey.length).padStart(2, '0');
     display: grid;
     grid-template-rows: auto 1fr;
     align-items: end;
-    padding: calc(var(--header-h) + 1.25rem) var(--gutter) clamp(1.75rem, 4vw, 3.25rem);
+    padding: calc(var(--header-h) + 4.4rem) var(--gutter) clamp(1.75rem, 4vw, 3.25rem);
   }
   .dslide__meta {
     display: grid;
@@ -282,7 +286,6 @@ const count = String(journey.length).padStart(2, '0');
   .dims__field,
   .dims__nav,
   .dims__progress,
-  .dims__drop,
   .dims__rings {
     display: none;
   }
@@ -296,7 +299,7 @@ const count = String(journey.length).padStart(2, '0');
     align-items: center;
     justify-content: space-between;
     gap: 1rem 2rem;
-    margin-top: clamp(2rem, 4vw, 3.5rem);
+    margin-top: clamp(2rem, 4vw, 3rem);
   }
 
   /* Held in place (set by scripts/experience when motion is available) ------ */
@@ -323,24 +326,14 @@ const count = String(journey.length).padStart(2, '0');
   .dims.is-pinned .dslide__dest {
     will-change: transform;
   }
-  /* One drop, and the rings it leaves */
-  .dims.is-pinned .dims__drop {
-    position: absolute;
-    left: 50%;
-    top: 0;
+  /* One drop lands in the middle of the frame, and leaves its rings there */
+  .dims__drop {
     z-index: 4;
-    display: block;
-    width: 1rem;
-    margin-left: -0.5rem;
-    color: #e9f1f1;
-    filter: drop-shadow(0 0 0.7rem rgb(220 240 245 / 0.8));
-    opacity: 0;
-    pointer-events: none;
   }
   .dims.is-pinned .dims__rings {
     position: absolute;
     left: 50%;
-    top: 56%;
+    top: 50%;
     z-index: 4;
     display: block;
     width: 0;

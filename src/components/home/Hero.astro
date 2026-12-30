@@ -1,29 +1,31 @@
 ---
 /**
- * Homepage opening.
+ * The homepage hero, and the stage of the intro film.
  *
- * On the first visit of a session the page opens as a short film: the noise
- * of a city, a fade to dark, one drop of water, and from its ripple the
- * landscape of Rupanco. After that the hero is a slow slideshow whose surface
- * answers the pointer, with the headline typed out a few words at a time.
- * "Start with intention" guides one breath and carries the visitor on to the
- * next section as they breathe out. Behaviour: scripts/experience/opening.ts.
+ * The hero is a slow slideshow with the headline typed out a few words at a
+ * time. "Start with intention" guides one breath and carries the visitor on
+ * to the next section as they breathe out.
+ *
+ * When "Start intro" is pressed on the start screen above (Start.astro), the
+ * film plays here: moments of everyday life, cut faster and faster, a fade to
+ * dark, one drop of water, and from its ripple the landscape of Rupanco.
+ * Behaviour: scripts/experience/opening.ts.
  *
  * - Slideshow photographs: `heroSlides` in data/images.ts.
- * - City frames for the opening: `citySlides` in data/images.ts.
+ * - Everyday-life frames for the film: `lifeSlides` in data/images.ts.
  * - The typed line: `heroLine` in data/site.ts.
- * - Add `?intro` to the address to watch the opening again.
  *
  * Without JavaScript, or with reduced motion, this is one still photograph
  * with the headline already in place.
  */
 import { getImage } from 'astro:assets';
 import Media from '../Media.astro';
+import Drop from '../Drop.astro';
 import { site } from '../../data/site';
-import { images, heroSlides, citySlides } from '../../data/images';
+import { images, heroSlides, lifeSlides } from '../../data/images';
 
-const city = await Promise.all(
-  citySlides.map(async (key) => (await getImage({ src: images[key].src, width: 1400, format: 'webp', quality: 52 })).src),
+const life = await Promise.all(
+  lifeSlides.slice(0, 5).map(async (key) => (await getImage({ src: images[key].src, width: 1400, format: 'webp', quality: 52 })).src),
 );
 
 // "becoming *simple.*" → plain text and an italic part
@@ -36,8 +38,8 @@ const segments = site.heroLine.map((segment) =>
 const headline = site.heroLine.join(' ').replace(/\*/g, '');
 ---
 
-<section class="hero grain" data-theme="forest" data-hero>
-  <div class="hero__film" data-hero-film data-city={JSON.stringify(city)}>
+<section class="hero grain" id="hero" data-theme="forest" data-hero>
+  <div class="hero__film" data-hero-film data-life={JSON.stringify(life)}>
     {
       heroSlides.map((key, i) => (
         <Media
@@ -54,9 +56,7 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
   </div>
   <div class="hero__shade" aria-hidden="true"></div>
   <div class="hero__cover" data-hero-cover aria-hidden="true"></div>
-  <svg class="hero__drop" data-hero-drop viewBox="0 0 20 30" aria-hidden="true">
-    <path d="M10 0C10 9 19 14 19 21a9 9 0 0 1-18 0C1 14 10 9 10 0Z" fill="currentColor"></path>
-  </svg>
+  <Drop id="hero-drop" data-hero-drop />
 
   <div class="hero__inner container">
     <p class="hero__place caps" data-hero-in>
@@ -94,13 +94,12 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
     </div>
   </div>
 
-  <!-- Shown only while the opening film is playing -->
+  <!-- Shown only while the intro film is playing -->
   <div class="hero__ui" data-opening-ui>
-    <button type="button" class="hero__ui-sound" data-opening-sound aria-pressed="false">
+    <button type="button" class="hero__ui-sound" data-opening-sound aria-pressed="false" aria-label="Sound">
       <span class="hero__ui-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      <span data-opening-sound-label>Turn sound on</span>
     </button>
-    <button type="button" class="hero__ui-skip" data-opening-skip>Skip</button>
+    <button type="button" class="hero__ui-skip" data-opening-skip>Skip intro</button>
   </div>
 
   <!-- One guided breath -->
@@ -120,6 +119,8 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
     min-height: 100svh;
     overflow: hidden;
     --bg: var(--forest-900);
+    /* "Or scroll down" on the start screen lands with the hero filling the window */
+    scroll-margin-top: calc((var(--header-h) + 1rem) * -1);
   }
   .hero__film {
     position: absolute;
@@ -160,19 +161,6 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
     inset: 0;
     z-index: 2;
     background: #040605;
-    opacity: 0;
-    pointer-events: none;
-  }
-  .hero__drop {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    z-index: 3;
-    width: 0.8rem;
-    height: 1.2rem;
-    margin-left: -0.4rem;
-    color: #e9f1f1;
-    filter: drop-shadow(0 0 0.6rem rgb(220 240 245 / 0.75));
     opacity: 0;
     pointer-events: none;
   }
@@ -307,16 +295,14 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
     transform: translateY(-100%);
   }
 
-  /* Opening controls */
+  /* Film controls: a small sound button that is always there, and a way out */
   .hero__ui {
     position: absolute;
-    inset: auto 0 clamp(1.5rem, 4vw, 2.75rem);
+    inset: auto var(--gutter) clamp(1.25rem, 3.5vw, 2.25rem) auto;
     z-index: 6;
     display: none;
-    justify-content: center;
     align-items: center;
-    gap: 0.75rem;
-    padding-inline: var(--gutter);
+    gap: 0.6rem;
   }
   :global(.opening-on) .hero__ui {
     display: flex;
@@ -324,13 +310,13 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
   .hero__ui button {
     display: inline-flex;
     align-items: center;
-    gap: 0.7rem;
+    justify-content: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
-    padding: 0.5rem 1.2rem;
-    border: 1px solid rgb(245 240 230 / 0.4);
+    border: 1px solid rgb(245 240 230 / 0.36);
     border-radius: 999px;
     color: var(--ivory-100);
-    background: rgb(4 6 5 / 0.45);
+    background: rgb(4 6 5 / 0.4);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     font-size: 0.6875rem;
@@ -343,26 +329,37 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
       border-color 0.5s var(--ease-out);
   }
   .hero__ui button:hover,
-  .hero__ui button:focus-visible,
-  .hero__ui-sound[aria-pressed='true'] {
+  .hero__ui button:focus-visible {
     background: var(--ivory-100);
     border-color: var(--ivory-100);
     color: var(--forest-900);
   }
   .hero__ui-skip {
-    opacity: 0.75;
+    padding: 0.5rem 1.1rem;
   }
   .hero__ui-bars {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 2px;
-    height: 0.8rem;
+    height: 0.85rem;
   }
   .hero__ui-bars i {
     width: 1.5px;
     height: 100%;
     background: currentColor;
     transform: scaleY(0.25);
+  }
+  /* Sound off: the bars lie flat, with a line through them */
+  .hero__ui-sound[aria-pressed='false'] .hero__ui-bars::after {
+    content: '';
+    position: absolute;
+    left: -0.3rem;
+    right: -0.3rem;
+    top: 50%;
+    height: 1px;
+    background: currentColor;
+    transform: rotate(-38deg);
   }
 
   /* Guided breath */
@@ -426,7 +423,7 @@ const headline = site.heroLine.join(' ').replace(/\*/g, '');
     .hero__cue-line::after {
       animation: cue 2.6s var(--ease-calm) infinite;
     }
-    .hero__ui-sound .hero__ui-bars i {
+    .hero__ui-sound[aria-pressed='true'] .hero__ui-bars i {
       animation: ui-bars 1.3s ease-in-out infinite alternate;
     }
     .hero__ui-sound .hero__ui-bars i:nth-child(2) {

@@ -1,0 +1,49 @@
+---
+/**
+ * The supplied logo artwork, in three parts: the emblem, the "Echo Vida"
+ * wordmark and the Amrita Zen mark. The files in `src/assets/brand/` are
+ * traced from the artwork supplied by Echo Vida; replace them with the
+ * original vector files when they are available (keep the file names).
+ *
+ * Each part is drawn as a mask, so it takes the colour of the text around it
+ * and works on light and dark backgrounds alike.
+ */
+import emblem from '../assets/brand/emblem.svg?url';
+import echoVida from '../assets/brand/echo-vida.svg?url';
+import amritaZen from '../assets/brand/amrita-zen.svg?url';
+
+interface Props {
+  part?: 'emblem' | 'echo-vida' | 'amrita-zen';
+  /** Any CSS length. The width follows from the artwork's proportions. */
+  height?: string;
+  /** Text alternative. Leave out when the name is already written nearby. */
+  label?: string;
+  class?: string;
+}
+const parts = {
+  emblem: { url: emblem, ratio: 224 / 219 },
+  'echo-vida': { url: echoVida, ratio: 503 / 100 },
+  'amrita-zen': { url: amritaZen, ratio: 324 / 145 },
+};
+const { part = 'emblem', height = '1.5em', label, class: className } = Astro.props;
+const { url, ratio } = parts[part];
+---
+
+<span
+  class:list={['brandmark', `brandmark--${part}`, className]}
+  style={`--brand-src:url("${url}");--brand-h:${height};--brand-r:${ratio.toFixed(4)}`}
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}></span>
+
+<style>
+  .brandmark {
+    display: inline-block;
+    flex: none;
+    height: var(--brand-h);
+    width: calc(var(--brand-h) * var(--brand-r));
+    background: currentColor;
+    -webkit-mask: var(--brand-src) center / contain no-repeat;
+    mask: var(--brand-src) center / contain no-repeat;
+  }
+</style>

@@ -68,11 +68,6 @@ function runIntro() {
     /* private mode: the sequence simply plays again next time */
   }
   lenis?.stop();
-  const arcs = $$<SVGPathElement>('.intro__arc', el);
-  arcs.forEach((arc) => {
-    const length = arc.getTotalLength();
-    gsap.set(arc, { strokeDasharray: length, strokeDashoffset: length });
-  });
   const hole = { r: 0 };
   const open = () => {
     startRipples(true);
@@ -87,9 +82,8 @@ function runIntro() {
       },
     })
     .set(el, { autoAlpha: 1 })
-    .from('.intro__dot', { scale: 0, transformOrigin: '50% 50%', duration: 0.7, ease: 'power3.out' }, 0.15)
-    .to(arcs, { strokeDashoffset: 0, duration: 0.9, stagger: 0.16, ease: 'power2.out' }, 0.35)
-    .from('.intro__word span', { yPercent: 115, duration: 0.9, stagger: 0.035, ease: 'power4.out' }, 0.55)
+    .from('.intro__mark', { opacity: 0, scale: 0.86, rotation: -12, duration: 1.2, ease: 'power3.out' }, 0.15)
+    .from('.intro__word > span', { yPercent: 115, duration: 1, ease: 'power4.out' }, 0.6)
     .from('.intro__line', { opacity: 0, y: 8, duration: 0.8, ease: 'power2.out' }, 1.05)
     .fromTo(
       '.intro__ring',
@@ -410,17 +404,6 @@ function watchLayout() {
   });
 }
 
-/** True when the homepage film should play: once per visit, or whenever `?intro` is in the address. */
-function wantsFilm() {
-  if (!document.querySelector('[data-hero]')) return false;
-  if (new URLSearchParams(location.search).has('intro')) return true;
-  try {
-    return !sessionStorage.getItem('echo-opening');
-  } catch {
-    return true;
-  }
-}
-
 /** Called on every page load, after the base behaviour in app.ts is ready. */
 export function initExperience() {
   teardown();
@@ -431,10 +414,9 @@ export function initExperience() {
     covering = false;
     return;
   }
-  const film = wantsFilm();
-  // The homepage has its own opening; the mark-and-echo sequence is for every other page.
+  // The homepage has its own start screen; the emblem sequence is for every other page.
   if (document.querySelector('[data-hero]')) root.classList.remove('intro-on');
-  root.classList.toggle('opening-on', film);
+  root.classList.remove('opening-on');
   const intro = root.classList.contains('intro-on');
 
   startLenis();
@@ -465,7 +447,7 @@ export function initExperience() {
 
   listen(document, 'echo:menu', (e: CustomEvent<boolean>) => (e.detail ? lenis?.stop() : lenis?.start()));
 
-  opening = initOpening({ getLenis: () => lenis, film });
+  opening = initOpening({ getLenis: () => lenis });
   if (intro) runIntro();
   uncover();
   void document.fonts?.ready.then(() => ScrollTrigger.refresh());

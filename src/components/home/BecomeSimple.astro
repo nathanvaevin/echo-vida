@@ -2,10 +2,11 @@
 /**
  * How do we become simple?
  *
- * One photograph, the answer in a few short paragraphs, and beneath them a
- * rail. Seven small shuttles leave from under the photograph one after the
- * other; each stops, lets its word rise, and changes the photograph to match
- * before moving on (scripts/experience/home.ts → shuttle).
+ * One photograph, as tall as the answer set beside it, and beneath both a
+ * single straight line. Along that line a small swell of water travels from
+ * under the photograph to under the text, carrying one word; it fades as it
+ * arrives and the next one sets out, and the photograph changes to match
+ * (scripts/experience/home.ts → wave).
  *
  * Without JavaScript or motion the seven words are a plain list.
  */
@@ -61,7 +62,8 @@ const words: Word[] = [
           Vida is not a place you visit to add something to your life. It is a place that takes
           something away: the noise, the hurry, the layers we forgot we were carrying.
         </p>
-        <p data-reveal style="--d:80ms">
+        <h3 class="simple__sub" data-reveal style="--d:80ms">The natural elements</h3>
+        <p class="simple__after" data-reveal style="--d:80ms">
           Here you meet the elements directly: water from natural hot springs and icy mountain
           pools, the earth of ancient forests and volcanoes, the fire of the evening hearth, the
           clean air of the mountains. You learn again to walk in the forest, to watch the sunrise,
@@ -77,18 +79,14 @@ const words: Word[] = [
         </p>
       </div>
 
-      <div class="shuttle" data-shuttle>
-        <span class="shuttle__rail" aria-hidden="true"></span>
-        <ol class="shuttle__list plain-list" aria-label="What brings us back">
+      <div class="wave" data-wave>
+        <canvas class="wave__canvas" aria-hidden="true"></canvas>
+        <ol class="wave__list plain-list" aria-label="What brings us back">
           {
             words.map((w) => (
-              <li class="shuttle__car" data-shuttle-car={w.id} style={`--tint:${w.tint}`}>
-                <button type="button">
-                  <span class="shuttle__mask">
-                    <span class="shuttle__word serif">{w.word}</span>
-                  </span>
-                  <span class="shuttle__pod" aria-hidden="true" />
-                </button>
+              <li class="wave__word serif" data-wave-word={w.id} style={`--tint:${w.tint}`}>
+                <span class="wave__dot" aria-hidden="true" />
+                {w.word}
               </li>
             ))
           }
@@ -118,7 +116,7 @@ const words: Word[] = [
   }
   .simple__frame {
     position: relative;
-    aspect-ratio: 4 / 5;
+    aspect-ratio: 5 / 4;
     overflow: hidden;
     border-radius: var(--radius);
     background: var(--sand-300);
@@ -164,6 +162,18 @@ const words: Word[] = [
   .simple__text p:not(.lede):not(.simple__for) {
     color: var(--muted);
   }
+  /* A quiet heading: the elements are met again further down the page */
+  .simple__sub {
+    padding-top: 0.4rem;
+    font-family: var(--font-serif);
+    font-size: var(--step-1);
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .simple__sub + .simple__after {
+    margin-top: 0.5rem;
+  }
   .simple__for {
     padding-top: 1.35rem;
     border-top: 1px solid var(--line);
@@ -172,38 +182,31 @@ const words: Word[] = [
     line-height: 1.4;
   }
 
-  /* The rail -------------------------------------------------------------- */
-  .shuttle {
-    --word: clamp(2.6rem, 1.6rem + 4.4vw, 5.25rem);
+  /* The line, and the waves that travel along it ----------------------------- */
+  .wave {
     position: relative;
     z-index: 1;
   }
-  .shuttle__rail {
+  .wave__canvas {
     display: none;
   }
-  /* Plain list, until the script sets the shuttles moving */
-  .shuttle__list {
+  /* Plain list, until the script sets the water moving */
+  .wave__list {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem 1.6rem;
   }
-  .shuttle__car button {
+  .wave__word {
     display: inline-flex;
-    flex-direction: row-reverse;
     align-items: center;
     gap: 0.7rem;
-    text-align: left;
-  }
-  .shuttle__word {
-    display: block;
     font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem);
     font-style: italic;
     font-weight: 300;
     line-height: 1.15;
     letter-spacing: -0.02em;
   }
-  .shuttle__pod {
-    display: block;
+  .wave__dot {
     width: 1.6rem;
     height: 0.5rem;
     border-radius: 999px;
@@ -211,76 +214,60 @@ const words: Word[] = [
     flex: none;
   }
 
-  .shuttle:global(.is-running) {
-    height: calc(var(--word) * 1.3 + 2.4rem);
+  .wave:global(.is-running) {
+    height: clamp(7rem, 5.5rem + 5vw, 10rem);
+    border-bottom: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
   }
-  .shuttle:global(.is-running) .shuttle__rail {
+  .wave:global(.is-running) .wave__canvas {
     position: absolute;
+    inset: 0;
     display: block;
-    left: calc(var(--back, 0px) * -1);
-    right: 0;
-    bottom: 1.05rem;
-    height: 1px;
-    background: var(--line);
+    width: 100%;
+    height: 100%;
   }
-  .shuttle:global(.is-running) .shuttle__list {
+  .wave:global(.is-running) .wave__list {
     display: block;
   }
-  .shuttle:global(.is-running) .shuttle__car {
+  .wave:global(.is-running) .wave__word {
     position: absolute;
     left: 0;
     bottom: 0;
-    will-change: transform;
-  }
-  .shuttle:global(.is-running) .shuttle__car button {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.5rem;
-    min-width: 1.6rem;
-  }
-  .shuttle:global(.is-running) .shuttle__mask {
     display: block;
-    overflow: hidden;
-    padding: 0.1em 0.3em 0.16em 0;
-    margin: -0.1em -0.3em -0.16em 0;
-    pointer-events: none;
-  }
-  .shuttle:global(.is-running) .shuttle__word {
-    font-size: var(--word);
+    font-size: clamp(1.9rem, 1.4rem + 2vw, 3.1rem);
     line-height: 1;
-    letter-spacing: -0.035em;
     white-space: nowrap;
+    opacity: 0;
+    will-change: transform, opacity;
   }
-  .shuttle:global(.is-running) .shuttle__pod {
-    width: 3.6rem;
-    height: 0.7rem;
-    margin-block: 0.7rem;
-  }
-  .shuttle:global(.is-running) .shuttle__car:global(.is-parked) button {
-    cursor: pointer;
+  .wave:global(.is-running) .wave__dot {
+    display: none;
   }
 
   @media (max-width: 59.99rem) {
-    /* On a phone the rail runs straight under the photograph */
+    /* On a phone the line runs straight under the photograph */
     .simple__text {
       order: 3;
     }
   }
   @media (min-width: 60rem) {
     .simple__grid {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      grid-template-rows: 1fr auto;
-      column-gap: clamp(3rem, 7vw, 8rem);
-      row-gap: clamp(2rem, 4vw, 3.5rem);
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      column-gap: clamp(3rem, 6vw, 7rem);
+      row-gap: clamp(1.5rem, 3vw, 2.5rem);
     }
+    /* The photograph is exactly as tall as the words beside it */
     .simple__media {
-      grid-row: 1 / span 2;
+      align-self: stretch;
+    }
+    .simple__frame {
+      height: 100%;
+      aspect-ratio: auto;
     }
     .simple__text {
       align-self: start;
     }
-    .shuttle {
-      align-self: end;
+    .wave {
+      grid-column: 1 / -1;
     }
   }
 </style>

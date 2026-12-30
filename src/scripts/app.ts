@@ -100,6 +100,10 @@ function updateHeader() {
   const header = document.querySelector<HTMLElement>('[data-header]');
   if (!header) return;
   const y = window.scrollY;
+  // The homepage opens on a start screen that carries the logo by itself:
+  // the header stays out of the way until the visitor moves on.
+  const start = document.querySelector<HTMLElement>('[data-start]');
+  document.documentElement.classList.toggle('at-start', !!start && y < start.offsetHeight * 0.5);
   header.classList.toggle('is-solid', y > 48);
   const menuOpen = document.documentElement.classList.contains('menu-open');
   const hide = y > 520 && y > lastY + 4 && !menuOpen && !header.contains(document.activeElement);

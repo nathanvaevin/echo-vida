@@ -6,7 +6,7 @@
  * sun across it: the colours of dawn, morning, midday, afternoon and dusk
  * blend into one another, the mountains and the lake take on the light, and
  * at night the stars come out. Each part of the day brings the things there
- * are to do in it. See scripts/experience/home.ts → day.
+ * are to do in it. See scripts/experience/day.ts.
  *
  * Without motion or JavaScript the six parts of the day are six plain panels,
  * each in its own light.
@@ -57,6 +57,471 @@ const stages = [
   },
 ];
 const count = String(stages.length).padStart(2, '0');
+
+/* ---------------------------------------------------------------------------
+ * The landscape
+ *
+ * An illustration of the kind of country the sanctuary lies in: a snow-capped
+ * volcano, a sharp far peak, forested ridges running down to a lake. It is
+ * not a map of the real view.
+ *
+ * Everything is drawn here, once, when the site is built. The ridge lines,
+ * tree lines and ripples come from a little seeded noise, so the page ships
+ * plain SVG paths and the browser only has to colour them.
+ *
+ * The drawing is 1440 × 520 with the waterline at y = 330, and it carries on
+ * well beyond both sides of that box so that wide screens are covered.
+ * Heights below are measured up from the waterline unless noted.
+ * ------------------------------------------------------------------------- */
+const SEA = 330;
+const FLOOR = 520;
+const X0 = -700;
+const X1 = 2140;
+
+type Point = [x: number, h: number];
+const n1 = (n: number) => String(Math.round(n * 10) / 10);
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const bell = (x: number, centre: number, width: number) => Math.exp(-(((x - centre) / width) ** 2));
+const spike = (x: number, centre: number, width: number, power = 1.3) =>
+  Math.max(0, 1 - Math.abs(x - centre) / width) ** power;
+
+/** A repeatable random number, so every build draws the same landscape. */
+const seeded = (seed: number) => () => {
+  seed = (seed * 16807) % 2147483647;
+  return (seed - 1) / 2147483646;
+};
+/** Smooth noise along a line, between -1 and 1. */
+const makeNoise = (seed: number) => {
+  const next = seeded(seed);
+  const values = Array.from({ length: 1024 }, () => next() * 2 - 1);
+  return (x: number) => {
+    const i = Math.floor(x);
+    const f = x - i;
+    const u = f * f * (3 - 2 * f);
+    return mix(values[i & 1023], values[(i + 1) & 1023], u);
+  };
+};
+/** Noise with finer noise laid over it. */
+const fbm = (noise: (x: number) => number, x: number, octaves = 3) => {
+  let sum = 0;
+  let amp = 1;
+  let norm = 0;
+  for (let o = 0; o < octaves; o++) {
+    sum += amp * noise(x * 2 ** o + o * 31.7);
+    norm += amp;
+    amp *= 0.5;
+  }
+  return sum / norm;
+};
+
+/** The highest thing at each x, for the script: the sun rises over it and the words keep clear of it. */
+const SKY_STEP = 8;
+const skyline: number[] = new Array(Math.floor((X1 - X0) / SKY_STEP) + 1).fill(0);
+const raise = (x: number, h: number) => {
+  const i = Math.round((x - X0) / SKY_STEP);
+  if (i >= 0 && i < skyline.length && h > skyline[i]) skyline[i] = h;
+};
+
+const sample = (height: (x: number) => number, from: number, to: number, step: number) => {
+  const points: Point[] = [];
+  for (let x = from; x <= to; x += step) {
+    const h = Math.max(0, height(x));
+    points.push([x, h]);
+    raise(x, h);
+  }
+  return points;
+};
+/**
+ * A run of points as one absolute position and then short relative steps,
+ * which is far less to send than a position for every point. The steps are
+ * taken between rounded positions, so rounding never adds up along the line.
+ */
+const steps = (points: [x: number, y: number][]) => {
+  let out = '';
+  let px = 0;
+  let py = 0;
+  points.forEach(([x, y], i) => {
+    const rx = Math.round(x * 10);
+    const ry = Math.round(y * 10);
+    out += i === 0 ? `L${rx / 10} ${ry / 10}` : `l${(rx - px) / 10} ${(ry - py) / 10}`;
+    px = rx;
+    py = ry;
+  });
+  return out;
+};
+const line = (points: Point[]) => steps(points.map(([x, h]) => [x, SEA - h]));
+/** A silhouette standing on the waterline. */
+const area = (points: Point[]) =>
+  `M${n1(points[0][0])} ${SEA}${line(points)}L${n1(points[points.length - 1][0])} ${SEA}Z`;
+const polygon = (points: Point[]) => `M${line(points).slice(1)}Z`;
+
+/* -- The far range: a long skyline with one sharp tooth of a peak ------------ */
+const farSwell = makeNoise(7);
+const farCrag = makeNoise(19);
+const farGrit = makeNoise(43);
+const farHeight = (x: number) => {
+  const swell = 50 + 18 * fbm(farSwell, x / 320);
+  const crags = 20 * (1 - Math.abs(fbm(farCrag, x / 85))) ** 3;
+  const tooth = 58 * spike(x, 556, 30, 1.25) + 28 * bell(x, 566, 58) + 18 * spike(x, 597, 15, 1.2);
+  const massif = 40 * bell(x, 1236, 90) + 13 * spike(x, 1206, 24) + 9 * spike(x, 1268, 18);
+  const sierra = 20 * bell(x, 110, 130);
+  return swell + crags + tooth + massif + sierra + 1.1 * farGrit(x / 6);
+};
+const far = sample(farHeight, X0, X1, 5);
+
+/* Every peak gets a face turned to the morning and a face turned to the evening */
+const turns: { i: number; peak: boolean }[] = [];
+{
+  let hi = 0;
+  let lo = 0;
+  let dir = 0;
+  const relief = 11;
+  far.forEach(([, h], i) => {
+    if (dir >= 0) {
+      if (h > far[hi][1]) hi = i;
+      else if (far[hi][1] - h > relief) {
+        turns.push({ i: hi, peak: true });
+        dir = -1;
+        lo = i;
+        return;
+      }
+    }
+    if (dir <= 0) {
+      if (h < far[lo][1]) lo = i;
+      else if (h - far[lo][1] > relief) {
+        turns.push({ i: lo, peak: false });
+        dir = 1;
+        hi = i;
+      }
+    }
+  });
+}
+const faceRandom = seeded(5);
+let farEast = '';
+let farWest = '';
+turns.forEach((turn, t) => {
+  const before = turns[t - 1];
+  const after = turns[t + 1];
+  if (!turn.peak || !before || !after) return;
+  const [px, ph] = far[turn.i];
+  const [ax, ah] = far[before.i];
+  const [bx, bh] = far[after.i];
+  // The spur that divides the two faces runs down from the summit to a foot
+  const foot: Point = [px + (faceRandom() - 0.5) * 0.22 * (bx - ax), ph - 0.82 * Math.min(ph - ah, ph - bh)];
+  const under = (x: number, to: Point) => mix(foot[1], to[1], (x - foot[0]) / (to[0] - foot[0]));
+  // The morning face: up the crest to the summit, down the spur, back along the foot of the slope
+  const east: Point[] = [...far.slice(before.i, turn.i + 1), foot];
+  for (let k = turn.i - 1; k > before.i; k--) {
+    if (far[k][0] < foot[0]) east.push([far[k][0], Math.min(far[k][1], under(far[k][0], [ax, ah]))]);
+  }
+  // The evening face, the same the other way
+  const west: Point[] = far.slice(turn.i, after.i + 1);
+  for (let k = after.i - 1; k > turn.i; k--) {
+    if (far[k][0] > foot[0]) west.push([far[k][0], Math.min(far[k][1], under(far[k][0], [bx, bh]))]);
+  }
+  west.push(foot);
+  farEast += polygon(east);
+  farWest += polygon(west);
+});
+
+/* Snow on whatever stands high enough */
+let farSnow = '';
+{
+  const snowLine = (x: number) => 103 + 5 * farGrit(x / 11 + 50);
+  let run: Point[] = [];
+  const close = () => {
+    if (run.length > 1) {
+      const edge = run
+        .slice(1, -1)
+        .reverse()
+        .map(([x, h], k): Point => [x, Math.min(h, snowLine(x) + (k % 2 ? 5 : -3) * (0.5 + faceRandom()))]);
+      farSnow += polygon([...run, ...edge]);
+    }
+    run = [];
+  };
+  far.forEach(([x, h]) => (h > snowLine(x) ? run.push([x, h]) : close()));
+  close();
+}
+
+/* -- The volcano: a broad, even cone under snow ------------------------------ */
+const VOLCANO = { x: 790, h: 226, snow: 112 };
+const volGrit = makeNoise(61);
+const volHeight = (x: number) => {
+  // The right flank is a touch steeper; the summit is rounded off
+  const d = Math.hypot((x - VOLCANO.x) * (x < VOLCANO.x ? 0.95 : 1.05), 9) - 9;
+  const cone = 0.76 * Math.max(0, 1 - d / 330) ** 1.15 + 0.24 * Math.max(0, 1 - d / 540) ** 2;
+  const shoulders = 6 * bell(x, 948, 20) + 4 * bell(x, 652, 26);
+  return VOLCANO.h * cone + (shoulders + 1.3 * volGrit(x / 16)) * Math.min(1, d / 120);
+};
+const volcano = sample(volHeight, 214, 1310, 4);
+const volRandom = seeded(31);
+/* The rib that runs down from the summit and divides the two faces */
+const rib: Point[] = [[VOLCANO.x + 1, VOLCANO.h]];
+for (let h = VOLCANO.h - 13, k = 0; h >= 34; h -= 14, k++) {
+  const f = 1 - h / VOLCANO.h;
+  rib.push([VOLCANO.x + 4 + 30 * f + (k % 2 ? 1 : -1) * (1.5 + 9 * f) * (0.5 + volRandom()), h]);
+}
+const ribAt = (h: number) => {
+  for (let k = 1; k < rib.length; k++) {
+    if (h >= rib[k][1]) return mix(rib[k - 1][0], rib[k][0], (rib[k - 1][1] - h) / (rib[k - 1][1] - rib[k][1]));
+  }
+  return rib[rib.length - 1][0];
+};
+const eastFlank = volcano.filter(([x, h]) => x <= VOLCANO.x && h >= 30);
+const westFlank = volcano.filter(([x, h]) => x > VOLCANO.x && h >= 30);
+const volEast = polygon([...eastFlank, ...rib]);
+const volWest = polygon([...westFlank, ...rib.slice().reverse()]);
+
+/* The snow: a cap whose lower edge runs out in tongues down the gullies */
+const snowLeft = eastFlank.find(([, h]) => h >= VOLCANO.snow + 6)!;
+const snowRight = westFlank
+  .slice()
+  .reverse()
+  .find(([, h]) => h >= VOLCANO.snow + 6)!;
+const snowNoise = makeNoise(71);
+/** The lower edge of the cap, west to east: an uneven line, with here and there a streak of snow lying on down a gully. */
+const snowEdge: Point[] = [];
+/** How many points of that edge lie east of the rib. */
+let snowEdgeEast = 0;
+{
+  const span = snowRight[0] - snowLeft[0];
+  const gullies = Array.from({ length: 9 }, (_, k) => {
+    const u = (k + 0.2 + 0.6 * volRandom()) / 9;
+    return { x: snowLeft[0] + span * u, u, depth: (9 + 36 * volRandom() ** 1.6) * (0.45 + 0.55 * Math.sin(Math.PI * u)), width: 2.2 + 4 * volRandom() };
+  });
+  const ribX = ribAt(VOLCANO.snow);
+  for (let x = snowLeft[0] + 3; x < snowRight[0] - 2; x += 3) {
+    const u = (x - snowLeft[0]) / span;
+    // The line sags a little in the middle of the face and climbs to meet the crest at either side
+    const base = VOLCANO.snow - 5 * Math.sin(Math.PI * u) + 6 * fbm(snowNoise, x / 22) + 2.2 * snowNoise(x / 4.5);
+    const h = Math.min(base, volHeight(x) - 2.5);
+    if (x <= ribX) snowEdgeEast = snowEdge.length + 1;
+    snowEdge.push([x, h]);
+    const gully = gullies.find((g) => g.x >= x && g.x < x + 3);
+    if (gully) {
+      // Streaks run down the fall line, so they lean away from the summit
+      const tip = gully.x + (gully.u - 0.5) * gully.depth * 0.9;
+      snowEdge.push([gully.x - gully.width / 2, h], [tip, Math.min(h - gully.depth, volHeight(tip) - 3)], [gully.x + gully.width / 2, h]);
+    }
+  }
+}
+const snowCrest = volcano.filter(([x]) => x >= snowLeft[0] && x <= snowRight[0]);
+const volSnow = polygon([...snowCrest, ...snowEdge.slice().reverse()]);
+const ribInSnow = rib.filter(([, h]) => h > VOLCANO.snow);
+const ribFoot: Point = [ribAt(VOLCANO.snow - 6), VOLCANO.snow - 6];
+const volSnowEast = polygon([
+  ...snowCrest.filter(([x]) => x <= VOLCANO.x),
+  ...ribInSnow,
+  ribFoot,
+  ...snowEdge.slice(0, snowEdgeEast).reverse(),
+]);
+const volSnowWest = polygon([
+  ...snowCrest.filter(([x]) => x > VOLCANO.x).reverse(),
+  ...ribInSnow,
+  ribFoot,
+  ...snowEdge.slice(snowEdgeEast),
+]);
+/* A few streaks of old snow below the cap */
+let volStreaks = '';
+for (let k = 0; k < 7; k++) {
+  const u = 0.12 + 0.76 * ((k + volRandom() * 0.6) / 7);
+  const top = VOLCANO.snow - 16 - 22 * volRandom();
+  const x = snowLeft[0] + (snowRight[0] - snowLeft[0]) * u + (u - 0.5) * 60;
+  const length = 9 + 16 * volRandom();
+  const lean = (u - 0.5) * length * 0.9;
+  volStreaks += polygon([
+    [x, top],
+    [x + 2.2, top - length * 0.45],
+    [x + lean, top - length],
+    [x - 1.6 + lean * 0.4, top - length * 0.5],
+  ]);
+}
+
+/* -- Forested ridges running down to the water ------------------------------- */
+const headland = (o: { tip: number; land: 1 | -1; length: number; top: number; seed: number }) => {
+  const noise = makeNoise(o.seed);
+  return (x: number) => {
+    const inland = (o.tip - x) * o.land;
+    if (inland <= 0) return 0;
+    // The ridge falls away gently, then more steeply as it nears the water
+    const nose = 1 - (1 - Math.min(1, inland / o.length)) ** 2.3;
+    const body = o.top * (1 + 0.14 * fbm(noise, x / 190)) + 8 * noise(x / 75 + 40);
+    // The tree line
+    const trees = 2.1 * noise(x / 4.1 + 90) + 1.2 * noise(x / 1.7 + 300) + 2.4 * Math.max(0, noise(x / 2.9 + 500) - 0.55);
+    return body * nose + (trees + 2.6) * Math.min(1, inland / 22);
+  };
+};
+const shoreNoise = makeNoise(83);
+const farShore = sample((x) => 7.5 + 3.5 * fbm(shoreNoise, x / 130) + 1.3 * shoreNoise(x / 3.3), X0, X1, 6);
+const ridgeA = sample(headland({ tip: 652, land: 1, length: 520, top: 84, seed: 211 }), X0, 652, 3.5);
+const ridgeC = sample(headland({ tip: 926, land: -1, length: 480, top: 80, seed: 223 }), 926, X1, 3.5);
+const ridgeB = sample(headland({ tip: 338, land: 1, length: 430, top: 104, seed: 227 }), X0, 338, 3.5);
+const ridgeD = sample(headland({ tip: 1148, land: -1, length: 440, top: 100, seed: 229 }), 1148, X1, 3.5);
+
+/* -- The near shore: a dark bank with trees, in front of everything ---------- */
+const bankNoise = makeNoise(101);
+/** Height of the bank above the foot of the drawing. */
+const bankHeight = (x: number) =>
+  54 +
+  7 * fbm(bankNoise, x / 230) +
+  20 * bell(x, 10, 220) +
+  15 * bell(x, 1460, 210) +
+  5 * Math.max(0, bankNoise(x / 13 + 70)) ** 1.5 +
+  1.2 * Math.abs(bankNoise(x / 1.6 + 200));
+/* Three paths (bank and conifers, trunks, crowns), so that shapes drawn in
+   opposite directions never cut holes in one another where they overlap */
+const bank: [number, number][] = [];
+for (let x = X0; x <= X1; x += 4) bank.push([x, FLOOR - bankHeight(x)]);
+let near = `M${X0} ${FLOOR}${steps(bank)}L${X1} ${FLOOR}Z`;
+let trunks = '';
+let crowns = '';
+
+const treeRandom = seeded(17);
+let twigs = '';
+const oval = (cx: number, cy: number, rx: number, ry: number) =>
+  `M${n1(cx - rx)} ${n1(cy)}a${n1(rx)} ${n1(ry)} 0 1 0 ${n1(rx * 2)} 0a${n1(rx)} ${n1(ry)} 0 1 0 ${n1(-rx * 2)} 0Z`;
+const crown = (x: number, top: number, reach: number) => {
+  for (let dx = -reach; dx <= reach; dx += SKY_STEP / 2) raise(x + dx, SEA - top);
+};
+/** A ragged pad of foliage: a handful of overlapping ovals strung along a level line. */
+const pad = (cx: number, cy: number, half: number, thick: number) => {
+  const r = treeRandom;
+  const count = 3 + Math.floor(half / 8);
+  let d = '';
+  for (let m = 0; m < count; m++) {
+    const u = (m / (count - 1)) * 2 - 1;
+    d += oval(
+      cx + u * half * 0.7 + (r() - 0.5) * 2,
+      cy - thick * 0.4 * (1 - u * u) + (r() - 0.5) * thick * 0.5,
+      half * (0.3 + 0.22 * r()),
+      thick * (0.55 + 0.5 * r()) * (1 - 0.35 * u * u),
+    );
+  }
+  return d;
+};
+/** A broadleaf of the southern forest: a tall bare trunk carrying flat, ragged pads of foliage, one above another. */
+const broadleaf = (x: number, base: number, h: number) => {
+  const r = treeRandom;
+  const lean = (r() - 0.5) * h * 0.12;
+  const w = 0.9 + h * 0.011;
+  trunks += `M${n1(x - w)} ${n1(base)}L${n1(x + w)} ${n1(base)}L${n1(x + lean + 0.3)} ${n1(base - h * 0.93)}L${n1(x + lean - 0.3)} ${n1(base - h * 0.93)}Z`;
+  const pads = 5 + Math.floor(r() * 3);
+  let side = r() > 0.5 ? 1 : -1;
+  for (let j = 0; j < pads; j++) {
+    const up = j / (pads - 1);
+    const f = 0.38 + 0.62 * up ** 0.9;
+    const tx = x + lean * f;
+    const ty = base - h * 0.93 * f;
+    const reach = h * (0.06 + 0.17 * Math.sin(Math.PI * (0.1 + 0.82 * up))) * (0.7 + 0.6 * r());
+    const top = j === pads - 1;
+    const cx = top ? tx + (r() - 0.5) * reach * 0.3 : tx + side * reach * (0.3 + 0.35 * r());
+    const cy = ty - h * 0.012 - (top ? 0 : reach * 0.1);
+    crowns += pad(cx, cy, reach * (top ? 0.75 : 0.85), Math.max(1.5, reach * (0.2 + 0.1 * r())));
+    if (!top) twigs += `M${n1(tx)} ${n1(ty + h * 0.03)}L${n1(cx)} ${n1(cy)}`;
+    side = -side;
+  }
+  crown(x, base - h * 0.99, h * 0.22);
+};
+/** A conifer: drooping boughs, narrowing to a point. */
+const conifer = (x: number, base: number, h: number) => {
+  const r = treeRandom;
+  const tiers = Math.max(5, Math.round(h / 7));
+  const step = (h * 0.9) / tiers;
+  const half = h * (0.11 + 0.05 * r());
+  const lean = (r() - 0.5) * h * 0.05;
+  const right: [number, number][] = [];
+  const left: [number, number][] = [];
+  for (let j = 1; j <= tiers; j++) {
+    const y = base - h + step * j;
+    const mid = x + lean * (1 - j / tiers);
+    const out = half * (j / tiers) ** 0.8;
+    const a = out * (0.7 + 0.5 * r());
+    const b = out * (0.7 + 0.5 * r());
+    right.push([mid + a, y], [mid + a * 0.4, y - step * 0.18]);
+    left.unshift([mid - b * 0.4, y - step * 0.18], [mid - b, y]);
+  }
+  crown(x, base - h, half * 0.5);
+  near += `M${steps([[x + lean, base - h], ...right, [x + 0.9, base], [x - 0.9, base], ...left]).slice(1)}Z`;
+};
+/** A low bush on the bank. */
+const bush = (x: number, base: number, h: number) => {
+  crowns += pad(x, base - h * 0.5, h * 1.1, h * 0.62);
+};
+const TREES: [x: number, kind: 'b' | 'c' | 's', h: number][] = [
+  // The stand that frames the left of a wide screen
+  [-74, 'b', 168], [-38, 'c', 116], [-6, 'c', 150], [30, 'b', 194], [60, 'c', 102], [84, 'c', 134], [118, 'b', 136],
+  [146, 'c', 82], [166, 'c', 104], [198, 'c', 58], [222, 'c', 40], [246, 's', 8], [270, 's', 6],
+  // … and the right
+  [1196, 's', 6], [1222, 's', 9], [1244, 'c', 42], [1264, 'c', 66], [1290, 'c', 94], [1316, 'b', 122], [1342, 'c', 110],
+  [1370, 'c', 142], [1402, 'b', 180], [1438, 'c', 124], [1468, 'b', 158], [1502, 'c', 142], [1534, 'c', 108],
+  // Low growth along the open bank in between
+  [372, 's', 7], [398, 's', 10], [424, 'c', 34], [440, 'c', 22], [566, 's', 6], [760, 's', 5], [930, 's', 7],
+  [1018, 'c', 28], [1034, 'c', 40], [1056, 's', 9], [1082, 's', 6],
+  // Beyond the box, for very wide screens
+  [-150, 'c', 96], [-190, 'c', 130], [-236, 'b', 150], [-280, 'c', 100], [-330, 'c', 60],
+  [-466, 'b', 166], [-506, 'c', 120], [-640, 'b', 138], [-680, 'c', 110],
+  [1580, 'c', 80], [1640, 'c', 118], [1672, 'b', 156], [1712, 'c', 102], [1760, 'c', 64],
+  [1884, 'b', 148], [1928, 'c', 120], [2060, 'b', 168], [2100, 'c', 116],
+];
+for (const [x, kind, h] of TREES) {
+  const base = FLOOR - bankHeight(x) + 3;
+  if (kind === 'b') broadleaf(x, base, h);
+  else if (kind === 'c') conifer(x, base, h);
+  else bush(x, base, h);
+}
+/* Reeds standing in the shallows */
+for (const at of [-180, 300, 332, 622, 706, 842, 1102, 1150, 1590]) {
+  const blades = 5 + Math.floor(treeRandom() * 4);
+  for (let k = 0; k < blades; k++) {
+    const x = at + (treeRandom() - 0.5) * 26;
+    const base = FLOOR - bankHeight(x) + 2;
+    const length = 8 + 13 * treeRandom();
+    const lean = (treeRandom() - 0.5) * 7;
+    near += `M${n1(x - 0.6)} ${n1(base)}L${n1(x + lean)} ${n1(base - length)}L${n1(x + 0.6)} ${n1(base)}Z`;
+  }
+}
+
+/* -- The water --------------------------------------------------------------- */
+/** How much shorter the mountains lie in the lake than they stand above it. */
+const MIRROR = 0.72;
+const waterRandom = seeded(29);
+/* Ripples: short level strokes, longer and further apart towards the viewer */
+const ripples = ['', '', '', ''];
+for (let k = 0; k < 150; k++) {
+  const depth = waterRandom() ** 1.5;
+  const y = SEA + 5 + depth * 132;
+  const length = (10 + 90 * depth) * (0.4 + waterRandom());
+  const x = X0 + waterRandom() * (X1 - X0);
+  ripples[k % 4] += `M${n1(x)} ${n1(y)}h${n1(length)}`;
+}
+/* The stars, lying in the water at night */
+let starlets = '';
+for (let k = 0; k < 110; k++) {
+  const x = X0 + waterRandom() * (X1 - X0);
+  const y = SEA + 8 + waterRandom() ** 1.3 * 122;
+  starlets += `M${n1(x)} ${n1(y)}h${n1(0.6 + waterRandom() * 2.4)}`;
+}
+/* The path of light the sun lays on the water, drawn about x = 720 */
+const glitter = ['', ''];
+for (let k = 0; k < 34; k++) {
+  const depth = (k + waterRandom()) / 34;
+  const y = SEA + 3 + depth ** 1.2 * 128;
+  const half = (3 + 34 * depth) * (0.45 + 0.75 * waterRandom());
+  const x = 720 + (waterRandom() - 0.5) * (4 + 26 * depth);
+  glitter[k % 2] += `M${n1(x - half)} ${n1(y)}h${n1(half * 2)}`;
+}
+
+/* -- A few birds, out early -------------------------------------------------- */
+const BIRDS: [x: number, y: number, size: number][] = [
+  [18, 30, 1], [40, 20, 0.8], [58, 34, 0.9], [84, 14, 0.7], [104, 27, 0.75],
+];
+const bird = (size: number) => {
+  const w = 7 * size;
+  const h = 3.1 * size;
+  return `M${n1(-w)} ${n1(h * 0.3)}Q${n1(-w * 0.45)} ${n1(-h)} 0 0Q${n1(w * 0.45)} ${n1(-h)} ${n1(w)} ${n1(h * 0.3)}`;
+};
+
+const WIDE = { x: X0, width: X1 - X0 };
 ---
 
 <section class="day" data-theme="charcoal" data-day>
@@ -84,23 +549,125 @@ const count = String(stages.length).padStart(2, '0');
       {stages.map((s) => <div class:list={['day__grad', `day__grad--${s.id}`]} data-day-grad />)}
     </div>
     <canvas class="day__stars" data-day-stars aria-hidden="true"></canvas>
-    <div class="day__glow" data-day-glow aria-hidden="true"></div>
+    <div class="day__glow" aria-hidden="true"></div>
     <div class="day__sun" data-day-sun aria-hidden="true"><i></i><b></b></div>
 
-    <svg class="day__land" data-day-land viewBox="0 0 1440 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <!-- Far range: a pointed peak and a volcano -->
-      <path class="day__far" d="M0 330V292C110 272 205 286 300 268L398 236L431 204L466 242C560 276 640 262 705 270C748 262 770 240 800 196Q830 150 860 196C890 240 912 262 955 270C1040 284 1140 270 1240 280C1320 274 1385 290 1440 284V330Z"></path>
-      <path class="day__snow" d="M800 196Q830 150 860 196L850 204L838 194L830 206L820 195L810 204Z"></path>
-      <path class="day__snow" d="M431 204L444 219L434 214L427 221L420 214Z"></path>
-      <!-- Nearer hills -->
-      <path class="day__mid" d="M0 330V306C160 282 262 318 420 302C560 288 662 322 820 308C980 292 1100 320 1260 302C1340 294 1400 306 1440 302V330Z"></path>
-      <!-- The lake, and the mountains lying in it -->
-      <rect class="day__lake" x="0" y="330" width="1440" height="190"></rect>
-      <path class="day__mirror" transform="translate(0 660) scale(1 -1)" d="M0 330V292C110 272 205 286 300 268L398 236L431 204L466 242C560 276 640 262 705 270C748 262 770 240 800 196Q830 150 860 196C890 240 912 262 955 270C1040 284 1140 270 1240 280C1320 274 1385 290 1440 284V330Z"></path>
-      <!-- The near shore -->
-      <path class="day__near" d="M0 520V448L14 420L26 448L40 408L56 448L70 426L84 452C180 462 260 448 360 458C520 472 640 466 780 470C940 474 1080 468 1200 460C1280 454 1330 458 1356 452L1368 424L1382 452L1396 410L1412 452L1426 430L1440 452V520Z"></path>
+    <!-- The far range and the volcano -->
+    <svg
+      class="day__layer day__layer--far"
+      data-day-land
+      data-skyline={skyline.map((h) => Math.ceil(h)).join(',')}
+      data-skyline-from={X0}
+      data-skyline-step={SKY_STEP}
+      viewBox="0 0 1440 520"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id="day-veil" x1="0" y1="0" x2="0" y2="1">
+          <stop class="day__veil-top" offset="0"></stop>
+          <stop class="day__veil-foot" offset="1"></stop>
+        </linearGradient>
+        <linearGradient id="day-face" gradientUnits="userSpaceOnUse" x1="0" y1={SEA - 150} x2="0" y2={SEA - 40}>
+          <stop class="day__face-top" offset="0"></stop>
+          <stop class="day__face-foot" offset="1"></stop>
+        </linearGradient>
+        <linearGradient id="day-flank" gradientUnits="userSpaceOnUse" x1="0" y1={SEA - VOLCANO.h} x2="0" y2={SEA - 44}>
+          <stop class="day__face-top" offset="0"></stop>
+          <stop class="day__face-foot day__face-foot--clear" offset="1"></stop>
+        </linearGradient>
+      </defs>
+      <g id="day-far">
+        <path class="day__c0" data-day-solid d={area(far)}></path>
+        <path class="day__east" fill="url(#day-face)" d={farEast}></path>
+        <path class="day__west" fill="url(#day-face)" d={farWest}></path>
+        <path class="day__snow-shade day__snow-shade--far" d={farSnow}></path>
+      </g>
+      <rect class="day__veil" style="--v:0.5" x={WIDE.x} y={SEA - 120} width={WIDE.width} height="120" fill="url(#day-veil)"></rect>
+      <g id="day-volcano">
+        <path class="day__c1" data-day-solid d={area(volcano)}></path>
+        <path class="day__east" fill="url(#day-flank)" d={volEast}></path>
+        <path class="day__west" fill="url(#day-flank)" d={volWest}></path>
+        <path class="day__snow-shade" d={volSnow}></path>
+        <path class="day__snow-shade" d={volStreaks}></path>
+        <path class="day__snow day__snow--east" d={volSnowEast}></path>
+        <path class="day__snow day__snow--west" d={volSnowWest}></path>
+      </g>
+      <rect class="day__veil" style="--v:0.62" x={WIDE.x} y={SEA - 130} width={WIDE.width} height="130" fill="url(#day-veil)"></rect>
     </svg>
-    <div class="day__shimmer" data-day-shimmer aria-hidden="true"></div>
+
+    <!-- Light caught in the haze in front of the far mountains, and cloud lying against them -->
+    <div class="day__glow day__glow--haze" aria-hidden="true"></div>
+    <div class="day__bands" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <svg class="day__birds" viewBox="0 0 120 50" aria-hidden="true">
+      <g>
+        {BIRDS.map(([x, y, size], k) => (
+          <g transform={`translate(${x} ${y})`}>
+            <path d={bird(size)} style={`--k:${k}`} />
+          </g>
+        ))}
+      </g>
+    </svg>
+
+    <!-- The forested ridges -->
+    <svg class="day__layer day__layer--mid" viewBox="0 0 1440 520" aria-hidden="true">
+      <g id="day-ridges-far">
+        <path class="day__c2 day__c2--shore" d={area(farShore)}></path>
+        <path class="day__c2" data-day-solid d={area(ridgeA)}></path>
+        <path class="day__c2" data-day-solid d={area(ridgeC)}></path>
+      </g>
+      <rect class="day__veil" style="--v:0.42" x={WIDE.x} y={SEA - 70} width={WIDE.width} height="70" fill="url(#day-veil)"></rect>
+      <g id="day-ridges-near">
+        <path class="day__c3" data-day-solid d={area(ridgeB)}></path>
+        <path class="day__c3" data-day-solid d={area(ridgeD)}></path>
+      </g>
+    </svg>
+
+    <!-- The lake, and everything lying in it -->
+    <svg class="day__layer day__layer--lake" viewBox="0 0 1440 520" aria-hidden="true">
+      <defs>
+        <linearGradient id="day-water" gradientUnits="userSpaceOnUse" x1="0" y1={SEA} x2="0" y2={FLOOR - 40}>
+          <stop class="day__water-far" offset="0"></stop>
+          <stop class="day__water-near" offset="1"></stop>
+        </linearGradient>
+        <linearGradient id="day-depth" gradientUnits="userSpaceOnUse" x1="0" y1={SEA} x2="0" y2={FLOOR - 40}>
+          <stop class="day__depth-far" offset="0"></stop>
+          <stop class="day__depth-near" offset="1"></stop>
+        </linearGradient>
+      </defs>
+      <rect x={WIDE.x} y={SEA - 0.5} width={WIDE.width} height={FLOOR - SEA + 0.5} fill="url(#day-water)"></rect>
+      <g class="day__mirror" transform={`translate(0 ${SEA * (1 + MIRROR)}) scale(1 ${-MIRROR})`}>
+        <use href="#day-far"></use>
+        <use href="#day-volcano"></use>
+        <use href="#day-ridges-far"></use>
+        <use href="#day-ridges-near"></use>
+      </g>
+      <rect x={WIDE.x} y={SEA} width={WIDE.width} height={FLOOR - SEA} fill="url(#day-depth)"></rect>
+      <path class="day__starlets" d={starlets}></path>
+      <path class="day__waterline" d={`M${X0} ${SEA + 0.6}H${X1}`}></path>
+    </svg>
+    <svg class="day__layer day__ripples day__ripples--a" viewBox="0 0 1440 520" aria-hidden="true">
+      <path d={ripples[0]}></path>
+      <path class="is-fine" d={ripples[1]}></path>
+    </svg>
+    <svg class="day__layer day__ripples day__ripples--b" viewBox="0 0 1440 520" aria-hidden="true">
+      <path d={ripples[2]}></path>
+      <path class="is-fine" d={ripples[3]}></path>
+    </svg>
+    <!-- The sun lying on the water -->
+    <div class="day__layer day__glitter" data-day-glitter aria-hidden="true">
+      <i></i>
+      {glitter.map((d) => <svg viewBox="0 0 1440 520"><path d={d} /></svg>)}
+    </div>
+    <!-- Mist over the water, first thing -->
+    <div class="day__mist" aria-hidden="true"><i></i></div>
+
+    <!-- The near shore -->
+    <svg class="day__layer day__layer--near" viewBox="0 0 1440 520" aria-hidden="true">
+      <path class="day__c4" d={near}></path>
+      <path class="day__c4" d={trunks}></path>
+      <path class="day__c4" d={crowns}></path>
+      <path class="day__twigs" d={twigs}></path>
+    </svg>
 
     <div class="day__cards container">
       {
@@ -197,8 +764,10 @@ const count = String(stages.length).padStart(2, '0');
   .day__stars,
   .day__glow,
   .day__sun,
-  .day__land,
-  .day__shimmer,
+  .day__layer,
+  .day__bands,
+  .day__birds,
+  .day__mist,
   .day__hours {
     display: none;
   }
@@ -250,10 +819,21 @@ const count = String(stages.length).padStart(2, '0');
 
   /* Held in place (set by scripts/experience when motion is available) ------ */
   .day:global(.is-pinned) .day__stage {
+    /* The landscape is drawn 520 units tall, 190 of them water. It is sized by
+       the height of the screen alone, so the mountains keep their proportions
+       however wide the window is. */
+    --land-h: 60svh;
+    --horizon: calc(var(--land-h) * 190 / 520);
     height: 100svh;
     overflow: hidden;
     background: var(--night);
     transition: color 1s var(--ease-out);
+  }
+  /* On a phone held upright the land takes less of the height, leaving the sky to the words */
+  @media (max-width: 44rem) and (max-aspect-ratio: 2 / 3) {
+    .day:global(.is-pinned) .day__stage {
+      --land-h: 47svh;
+    }
   }
   .day:global(.is-pinned) .day__stage[data-tone='dark'] {
     color: #0f1f2d;
@@ -274,16 +854,25 @@ const count = String(stages.length).padStart(2, '0');
   .day:global(.is-pinned) .day__stars {
     opacity: 0;
   }
+  /* The sky brightening where the sun is about to rise or has just set */
   .day:global(.is-pinned) .day__glow {
     position: absolute;
     inset: 0;
     display: block;
     background: radial-gradient(
-      ellipse 62% 36% at var(--sun-x, 50%) calc(100% - var(--horizon, 22%)),
+      ellipse 62% 36% at var(--sun-x, 50%) calc(100% - var(--horizon)),
       rgb(var(--glow, 255 150 100) / var(--glow-a, 0)),
       transparent 72%
     );
     mix-blend-mode: screen;
+  }
+  .day:global(.is-pinned) .day__glow--haze {
+    background: radial-gradient(
+      ellipse 34% 24% at var(--sun-x, 50%) calc(100% - var(--horizon)),
+      rgb(var(--glow, 255 150 100) / calc(var(--glow-a, 0) * 0.55)),
+      transparent 70%
+    );
+    mix-blend-mode: normal;
   }
   .day:global(.is-pinned) .day__sun {
     position: absolute;
@@ -315,7 +904,7 @@ const count = String(stages.length).padStart(2, '0');
     mix-blend-mode: screen;
   }
   .day__sun b {
-    --size: clamp(3.25rem, 6vw, 5.5rem);
+    --size: clamp(3rem, 5.2vw, 4.75rem);
     left: calc(var(--size) / -2);
     top: calc(var(--size) / -2);
     width: var(--size);
@@ -323,47 +912,330 @@ const count = String(stages.length).padStart(2, '0');
     background: radial-gradient(circle, #fff 0%, rgb(var(--core, 255 240 200)) 58%, rgb(var(--core, 255 240 200) / 0) 74%);
     box-shadow: 0 0 3rem 0.6rem rgb(var(--core, 255 240 200) / 0.55);
   }
-  .day:global(.is-pinned) .day__land {
+
+  /* The landscape: one box, placed by the height of the stage, shared by every layer */
+  .day:global(.is-pinned) .day__layer {
     position: absolute;
-    left: 0;
+    left: calc(50% - var(--land-h) * 720 / 520);
     bottom: 0;
     display: block;
-    width: 100%;
-    height: 60%;
+    width: calc(var(--land-h) * 1440 / 520);
+    max-width: none;
+    height: var(--land-h);
+    overflow: visible;
   }
-  .day__far {
-    fill: rgb(var(--far, 78 62 98));
+  /* The layers drift a little against one another as the day goes by */
+  .day__layer--mid {
+    transform: translate3d(calc(var(--drift, 0) * -0.45%), 0, 0);
+  }
+  .day__layer--near {
+    transform: translate3d(calc(var(--drift, 0) * -1.1%), 0, 0);
+  }
+  .day__c0 {
+    fill: rgb(var(--c0, 176 132 150));
+  }
+  .day__c1 {
+    fill: rgb(var(--c1, 132 98 138));
+  }
+  .day__c2 {
+    fill: rgb(var(--c2, 86 64 104));
+  }
+  .day__c3 {
+    fill: rgb(var(--c3, 52 40 74));
+  }
+  .day__c4 {
+    fill: rgb(var(--c4, 22 18 36));
+  }
+  .day__twigs {
+    fill: none;
+    stroke: rgb(var(--c4, 22 18 36));
+    stroke-width: 0.9;
+    stroke-linecap: round;
+  }
+  /* Haze lying between one range and the next: clear at the crest, thick at the foot */
+  .day__veil {
+    opacity: calc(var(--haze-a, 1) * var(--v, 0.5));
+  }
+  .day__veil-top,
+  .day__veil-foot {
+    stop-color: rgb(var(--haze, 255 212 154));
+  }
+  .day__veil-top {
+    stop-opacity: 0;
+  }
+  /* The faces of the mountains that the low sun reaches */
+  .day__east,
+  .day__west {
+    opacity: var(--east, 0);
+  }
+  .day__west {
+    opacity: var(--west, 0);
+  }
+  .day__face-top,
+  .day__face-foot {
+    stop-color: rgb(var(--lit, 255 160 120));
+  }
+  .day__face-foot {
+    stop-opacity: 0.2;
+  }
+  .day__face-foot--clear {
+    stop-opacity: 0;
+  }
+  .day__snow-shade {
+    fill: rgb(var(--snow-shade, 150 128 170));
+  }
+  .day__snow-shade--far {
+    opacity: 0.8;
   }
   .day__snow {
-    fill: rgb(var(--snow, 255 200 180));
-    opacity: 0.85;
+    fill: rgb(var(--snow, 255 204 186));
   }
-  .day__mid {
-    fill: rgb(var(--mid, 48 40 66));
+  .day__snow--east {
+    opacity: var(--snow-east, 0);
   }
-  .day__lake {
-    fill: rgb(var(--lake, 96 72 104));
+  .day__snow--west {
+    opacity: var(--snow-west, 0);
+  }
+
+  /* Cloud lying against the mountains, placed in the units of the drawing:
+     x from the middle, y up from the waterline. Soft ovals, no blur to pay for. */
+  .day:global(.is-pinned) .day__bands {
+    position: absolute;
+    left: 50%;
+    bottom: var(--horizon);
+    display: block;
+    width: 0;
+    height: 0;
+    opacity: var(--cloud-a, 0);
+  }
+  .day__bands i {
+    --c: var(--cloud, 255 255 255);
+    --u: calc(var(--land-h) / 520);
+    position: absolute;
+    left: calc(var(--x) * var(--u));
+    bottom: calc(var(--y) * var(--u));
+    width: calc(var(--w) * var(--u));
+    height: calc(var(--h) * var(--u));
+    background:
+      radial-gradient(ellipse 50% 50% at 50% 55%, rgb(var(--c) / 0.62), rgb(var(--c) / 0.3) 38%, rgb(var(--c) / 0.08) 72%, rgb(var(--c) / 0) 100%),
+      radial-gradient(ellipse 28% 36% at 24% 64%, rgb(var(--c) / 0.4), rgb(var(--c) / 0.12) 55%, rgb(var(--c) / 0) 100%),
+      radial-gradient(ellipse 24% 32% at 78% 40%, rgb(var(--c) / 0.4), rgb(var(--c) / 0.12) 55%, rgb(var(--c) / 0) 100%);
+    will-change: transform;
+    animation: day-drift 64s ease-in-out infinite alternate;
+  }
+  .day__bands i:nth-child(1) {
+    --x: -230;
+    --y: 62;
+    --w: 330;
+    --h: 44;
+  }
+  .day__bands i:nth-child(2) {
+    --x: 70;
+    --y: 104;
+    --w: 210;
+    --h: 30;
+    opacity: 0.8;
+    animation-duration: 85s;
+    animation-direction: alternate-reverse;
+  }
+  .day__bands i:nth-child(3) {
+    --x: -700;
+    --y: 44;
+    --w: 440;
+    --h: 40;
+    opacity: 0.7;
+    animation-duration: 100s;
+  }
+  .day__bands i:nth-child(4) {
+    --x: 290;
+    --y: 50;
+    --w: 480;
+    --h: 42;
+    opacity: 0.7;
+    animation-duration: 110s;
+    animation-direction: alternate-reverse;
+  }
+  @keyframes day-drift {
+    from {
+      transform: translate3d(-2.5vw, 0, 0);
+    }
+    to {
+      transform: translate3d(2.5vw, 0, 0);
+    }
+  }
+
+  /* Birds crossing in front of the volcano */
+  .day:global(.is-pinned) .day__birds {
+    --u: calc(var(--land-h) / 520);
+    position: absolute;
+    left: calc(50% - 150 * var(--u));
+    bottom: calc(var(--horizon) + 150 * var(--u));
+    display: block;
+    width: calc(120 * var(--u));
+    height: calc(50 * var(--u));
+    overflow: visible;
+    opacity: var(--birds, 0);
+    will-change: transform;
+    animation: day-flock 46s ease-in-out infinite alternate;
+  }
+  .day__birds path {
+    fill: none;
+    stroke: rgb(var(--c4, 22 18 36));
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: day-wing 1.5s ease-in-out infinite alternate;
+    animation-delay: calc(var(--k) * -0.37s);
+  }
+  @keyframes day-flock {
+    from {
+      transform: translate3d(-6vw, 0.6vh, 0);
+    }
+    to {
+      transform: translate3d(7vw, -1.6vh, 0);
+    }
+  }
+  @keyframes day-wing {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(0.25);
+    }
+  }
+
+  /* The lake */
+  .day__water-far {
+    stop-color: rgb(var(--water-far, 250 190 150));
+  }
+  .day__water-near {
+    stop-color: rgb(var(--water-near, 116 88 130));
   }
   .day__mirror {
-    fill: rgb(var(--far, 78 62 98));
-    opacity: 0.28;
+    opacity: 0.86;
   }
-  .day__near {
-    fill: rgb(var(--near, 20 18 30));
+  /* The water closes over the mountains lying in it, towards the viewer */
+  .day__depth-far,
+  .day__depth-near {
+    stop-color: rgb(var(--water-near, 116 88 130));
   }
-  /* The sun lying on the water */
-  .day:global(.is-pinned) .day__shimmer {
-    position: absolute;
-    left: var(--sun-x, 50%);
-    bottom: 0;
-    display: block;
-    width: clamp(5rem, 12vw, 11rem);
-    height: var(--horizon, 22%);
-    margin-left: clamp(-5.5rem, -6vw, -2.5rem);
-    background: linear-gradient(to bottom, rgb(var(--core, 255 240 200) / 0.85), rgb(var(--core, 255 240 200) / 0) 78%);
-    filter: blur(14px);
-    mix-blend-mode: screen;
+  .day__depth-far {
+    stop-color: rgb(var(--water-far, 250 190 150));
+    stop-opacity: 0.16;
+  }
+  .day__depth-near {
+    stop-opacity: 0.9;
+  }
+  .day__waterline {
+    fill: none;
+    stroke: rgb(var(--water-light, 255 224 196));
+    stroke-width: 0.9;
+    opacity: 0.45;
+  }
+  .day__starlets {
+    fill: none;
+    stroke: #dfe8ff;
+    stroke-width: 1.1;
+    stroke-linecap: round;
+    opacity: calc(var(--star-a, 0) * 0.55);
+  }
+  .day__ripples path {
+    fill: none;
+    stroke: rgb(var(--water-light, 255 224 196));
+    stroke-width: 0.9;
+    stroke-linecap: round;
+    opacity: 0.3;
+  }
+  .day__ripples path.is-fine {
+    stroke-width: 0.55;
+    opacity: 0.42;
+  }
+  .day:global(.is-pinned) .day__ripples {
+    will-change: transform;
+    animation: day-ripple 17s ease-in-out infinite alternate;
+  }
+  .day:global(.is-pinned) .day__ripples--b {
+    animation-duration: 23s;
+    animation-direction: alternate-reverse;
+  }
+  @keyframes day-ripple {
+    from {
+      transform: translate3d(-0.9%, 0, 0);
+    }
+    to {
+      transform: translate3d(0.9%, 0, 0);
+    }
+  }
+  /* The sun lying on the water: a soft column of light, and the glints in it */
+  .day:global(.is-pinned) .day__glitter {
     opacity: var(--shimmer, 0);
+    will-change: transform;
+  }
+  .day__glitter i {
+    position: absolute;
+    left: 43%;
+    top: calc(330 / 520 * 100%);
+    width: 14%;
+    height: calc(150 / 520 * 100%);
+    background: radial-gradient(
+      ellipse 50% 100% at 50% 0%,
+      rgb(var(--core, 255 240 200) / 0.5),
+      rgb(var(--core, 255 240 200) / 0.16) 50%,
+      rgb(var(--core, 255 240 200) / 0) 100%
+    );
+  }
+  .day__glitter svg {
+    position: absolute;
+    inset: 0;
+    max-width: none;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    animation: day-glint 2.6s ease-in-out infinite alternate;
+  }
+  .day__glitter svg + svg {
+    animation-delay: -1.3s;
+    animation-direction: alternate-reverse;
+  }
+  .day__glitter path {
+    fill: none;
+    stroke: rgb(var(--core, 255 240 200));
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+  @keyframes day-glint {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 0.95;
+    }
+  }
+  /* Mist lying on the water at the foot of the mountains */
+  .day:global(.is-pinned) .day__mist {
+    position: absolute;
+    inset: auto 0 calc(var(--horizon) - var(--land-h) * 0.05);
+    display: block;
+    height: calc(var(--land-h) * 0.13);
+    opacity: var(--mist-a, 0);
+  }
+  .day__mist i {
+    --m: var(--mist, 255 226 204);
+    position: absolute;
+    inset: 0 -12%;
+    background:
+      radial-gradient(ellipse 22% 46% at 18% 56%, rgb(var(--m) / 0.75), rgb(var(--m) / 0) 100%),
+      radial-gradient(ellipse 30% 40% at 47% 60%, rgb(var(--m) / 0.7), rgb(var(--m) / 0) 100%),
+      radial-gradient(ellipse 24% 44% at 78% 54%, rgb(var(--m) / 0.75), rgb(var(--m) / 0) 100%),
+      linear-gradient(to bottom, rgb(var(--m) / 0), rgb(var(--m) / 0.5) 52%, rgb(var(--m) / 0.42) 66%, rgb(var(--m) / 0));
+    will-change: transform;
+    animation: day-drift 48s ease-in-out infinite alternate;
+  }
+  /* Nothing moves while the scene is off the screen */
+  .day:global(.is-asleep) .day__stage * {
+    animation-play-state: paused;
   }
 
   .day:global(.is-pinned) .day__cards {
@@ -377,8 +1249,9 @@ const count = String(stages.length).padStart(2, '0');
   .day:global(.is-pinned) .day__card {
     position: absolute;
     left: 0;
-    /* Clear of the ridge line, so the words sit in open sky */
-    bottom: calc(var(--horizon, 22%) + clamp(3.5rem, 17vh, 10rem));
+    /* Clear of the ridge line, so the words sit in open sky. The script
+       measures the mountains under each card and sets --lift to suit. */
+    bottom: calc(var(--horizon) + var(--lift, clamp(3.5rem, 17vh, 10rem)));
     width: min(100%, 30rem);
     padding: 0;
     background: none;
@@ -397,8 +1270,16 @@ const count = String(stages.length).padStart(2, '0');
       opacity 0.45s var(--ease-out),
       transform 0.45s var(--ease-out);
   }
+  /* The words give way a little on a short screen, so they and the mountains both fit */
   .day:global(.is-pinned) .day__name {
-    font-size: clamp(4.25rem, 2rem + 9vw, 10rem);
+    font-size: clamp(4.25rem, min(2rem + 9vw, 17svh), 10rem);
+  }
+  .day:global(.is-pinned) .day__list {
+    margin-top: clamp(0.9rem, 2.6svh, 2rem);
+  }
+  .day:global(.is-pinned) .day__list li {
+    padding-block: clamp(0.4rem, 1.2svh, 0.7rem);
+    font-size: clamp(1.05rem, min(1.05rem + 0.5vw, 2.7svh), 1.5rem);
   }
   .day:global(.is-pinned) :global(.is-active) .day__count,
   .day:global(.is-pinned) :global(.is-active) .day__name,

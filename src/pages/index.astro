@@ -1,11 +1,13 @@
 ---
 /**
  * Homepage: one continuous story.
- * The opening film and hero → the invitation → how we become simple → the
- * five dimensions → Amrita Zen, whose voice this is → the paths in → one day,
- * from dawn to stars → the story → a closing invitation.
+ * The start screen (logo, and the choice to watch the intro film) → the hero
+ * → the invitation → how we become simple → the natural elements → Amrita
+ * Zen, whose voice this is → the paths in → one day, from dawn to stars →
+ * the story → a closing invitation.
  */
 import Base from '../layouts/Base.astro';
+import Start from '../components/home/Start.astro';
 import Hero from '../components/home/Hero.astro';
 import Invitation from '../components/home/Invitation.astro';
 import BecomeSimple from '../components/home/BecomeSimple.astro';
@@ -18,6 +20,7 @@ import Closing from '../components/Closing.astro';
 ---
 
 <Base opening>
+  <Start />
   <Hero />
   <Invitation />
   <BecomeSimple />
